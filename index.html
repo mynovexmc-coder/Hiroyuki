@@ -16,6 +16,8 @@
       --text-main: #111111;
       --text-gray: #8c8c8c;
       --border-light: #ebebeb;
+      --spring-ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --bounce-ease: cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
     * {
@@ -26,35 +28,43 @@
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
     }
 
-    body {
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
       background: radial-gradient(circle at top, #23272f 0%, #0d0f12 100%);
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      height: 100vh;
-      height: 100dvh;
+      display: grid;
+      place-items: center;
       overflow: hidden;
     }
 
-    /* スマホ筐体フレーム */
+    /* スマホ筐体フレーム（画面中央に自動フィット） */
     .phone-frame {
-      width: 100%;
-      max-width: 420px;
-      height: 100%;
-      max-height: 860px;
+      width: min(100vw, 412px);
+      height: 100dvh;
+      max-height: 100%;
       background-color: #fff;
       position: relative;
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.8);
+      margin: auto;
+      animation: frameBoot 0.55s var(--spring-ease);
     }
 
-    @media (min-width: 480px) {
+    @keyframes frameBoot {
+      from { opacity: 0; transform: scale(0.95) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    @media (min-width: 480px) and (min-height: 700px) {
       .phone-frame {
-        height: 94vh;
-        border-radius: 44px;
-        border: 10px solid #1c1c1e;
+        width: min(92vw, 400px);
+        height: min(94dvh, 820px);
+        border-radius: 42px;
+        border: 9px solid #1c1c1e;
       }
     }
 
@@ -73,7 +83,7 @@
       position: relative;
       user-select: none;
       flex-shrink: 0;
-      transition: background-color 0.25s, color 0.25s;
+      transition: background-color 0.3s ease, color 0.3s ease;
     }
 
     .status-bar.bg-white {
@@ -92,6 +102,10 @@
       left: 0;
       right: 0;
     }
+    .status-bar.bg-yt {
+      background-color: #0f0f0f;
+      color: #ffffff;
+    }
 
     .dynamic-island {
       width: 96px;
@@ -104,14 +118,45 @@
       transform: translateX(-50%);
       display: flex;
       align-items: center;
-      justify-content: flex-end;
-      padding-right: 8px;
+      justify-content: space-between;
+      padding: 0 8px;
+      transition: width 0.35s var(--bounce-ease), height 0.35s var(--bounce-ease);
+      overflow: hidden;
     }
+    .dynamic-island.pulse {
+      width: 148px;
+      height: 28px;
+    }
+    .island-wave {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .dynamic-island.pulse .island-wave {
+      opacity: 1;
+    }
+    .island-wave span {
+      width: 2.5px;
+      height: 8px;
+      background: #06c755;
+      border-radius: 2px;
+      animation: waveBar 0.6s infinite ease-in-out alternate;
+    }
+    .island-wave span:nth-child(2) { animation-delay: 0.15s; height: 12px; }
+    .island-wave span:nth-child(3) { animation-delay: 0.3s; height: 6px; }
+    @keyframes waveBar {
+      from { transform: scaleY(0.4); }
+      to { transform: scaleY(1.2); }
+    }
+
     .island-cam {
       width: 8px;
       height: 8px;
       border-radius: 50%;
       background: radial-gradient(circle, #1e3a8a 20%, #090d16 80%);
+      margin-left: auto;
     }
 
     .status-icons {
@@ -147,27 +192,56 @@
       border-radius: 1px;
     }
 
-    /* スマホ通知バナー（ロック/ホーム画面時） */
+    /* スマホ通知バナー（スワイプで消せる） */
     .push-banner {
       position: absolute;
       top: 42px;
       left: 12px;
       right: 12px;
       background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(12px);
-      border-radius: 16px;
-      padding: 10px 14px;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-radius: 18px;
+      padding: 10px 14px 8px;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.28), 0 0 0 1px rgba(255,255,255,0.5) inset;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 95;
+      transform: translate3d(0, -160%, 0);
+      opacity: 0;
+      transition: transform 0.42s var(--bounce-ease), opacity 0.3s ease;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+    .push-banner.dragging {
+      transition: none;
+      cursor: grabbing;
+    }
+    .push-banner.show {
+      transform: translate3d(0, 0, 0);
+      opacity: 1;
+    }
+    .push-banner.dismiss-up {
+      transform: translate3d(0, -160%, 0) scale(0.92);
+      opacity: 0;
+      transition: transform 0.28s ease-in, opacity 0.22s ease-in;
+    }
+    .push-banner.dismiss-left {
+      transform: translate3d(-120%, 0, 0) rotate(-4deg);
+      opacity: 0;
+      transition: transform 0.28s ease-in, opacity 0.22s ease-in;
+    }
+    .push-banner.dismiss-right {
+      transform: translate3d(120%, 0, 0) rotate(4deg);
+      opacity: 0;
+      transition: transform 0.28s ease-in, opacity 0.22s ease-in;
+    }
+    .push-main-row {
       display: flex;
       align-items: center;
       gap: 10px;
-      z-index: 95;
-      transform: translateY(-140%);
-      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
-      cursor: pointer;
-    }
-    .push-banner.show {
-      transform: translateY(0);
     }
     .push-icon {
       width: 36px;
@@ -200,9 +274,16 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    .push-grabber {
+      width: 34px;
+      height: 3.5px;
+      border-radius: 2px;
+      background: rgba(0,0,0,0.18);
+      align-self: center;
+    }
 
     /* =========================================
-       画面コンテナ管理
+       画面コンテナ管理（iOS風画面遷移アニメーション）
        ========================================= */
     .app-viewport {
       flex: 1;
@@ -210,6 +291,7 @@
       overflow: hidden;
       display: flex;
       flex-direction: column;
+      min-height: 0;
     }
 
     .screen {
@@ -218,11 +300,13 @@
       display: flex;
       flex-direction: column;
       background-color: #fff;
-      transition: transform 0.28s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.25s;
+      transition: transform 0.36s var(--spring-ease), opacity 0.3s ease, border-radius 0.36s var(--spring-ease);
+      will-change: transform, opacity;
     }
 
     .screen.hidden-left {
-      transform: translateX(-30%);
+      transform: translateX(-28%) scale(0.96);
+      filter: brightness(0.92);
       pointer-events: none;
     }
     .screen.hidden-right {
@@ -230,8 +314,9 @@
       pointer-events: none;
     }
     .screen.hidden-scale {
-      transform: scale(0.92);
+      transform: scale(0.84);
       opacity: 0;
+      border-radius: 32px;
       pointer-events: none;
     }
 
@@ -239,7 +324,7 @@
        1. スマホのホーム画面（iOS風）
        ========================================= */
     .os-home-screen {
-      background: linear-gradient(160deg, #1d3557 0%, #457b9d 45%, #a8dadc 100%);
+      background: linear-gradient(155deg, #162447 0%, #1f4068 42%, #4ea8de 100%);
       padding: 46px 22px 24px;
       justify-content: space-between;
       z-index: 40;
@@ -249,7 +334,12 @@
       color: #fff;
       text-align: center;
       margin-top: 16px;
-      text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+      text-shadow: 0 2px 12px rgba(0,0,0,0.22);
+      animation: floatSlow 5s ease-in-out infinite alternate;
+    }
+    @keyframes floatSlow {
+      from { transform: translateY(0); }
+      to { transform: translateY(-4px); }
     }
     .os-date {
       font-size: 15px;
@@ -277,23 +367,26 @@
       gap: 6px;
       cursor: pointer;
     }
-    .os-app-item:active .os-app-icon {
-      transform: scale(0.9);
-      filter: brightness(0.85);
-    }
-
     .os-app-icon {
       width: 58px;
       height: 58px;
-      border-radius: 14px;
+      border-radius: 15px;
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 28px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.22);
+      box-shadow: 0 6px 14px rgba(0,0,0,0.24);
       position: relative;
-      transition: transform 0.12s;
+      transition: transform 0.22s var(--bounce-ease), filter 0.15s;
     }
+    .os-app-item:hover .os-app-icon {
+      transform: translateY(-2px) scale(1.04);
+    }
+    .os-app-item:active .os-app-icon {
+      transform: scale(0.86);
+      filter: brightness(0.85);
+    }
+
     .os-app-badge {
       position: absolute;
       top: -6px;
@@ -309,8 +402,14 @@
       align-items: center;
       justify-content: center;
       padding: 0 5px;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+      box-shadow: 0 2px 5px rgba(0,0,0,0.35);
+      animation: badgePop 0.35s var(--bounce-ease);
     }
+    @keyframes badgePop {
+      from { transform: scale(0); }
+      to { transform: scale(1); }
+    }
+
     .os-app-label {
       color: #fff;
       font-size: 11px;
@@ -319,12 +418,14 @@
     }
 
     .os-dock {
-      background: rgba(255, 255, 255, 0.28);
-      backdrop-filter: blur(16px);
+      background: rgba(255, 255, 255, 0.26);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
       border-radius: 26px;
       padding: 12px 14px;
       display: flex;
       justify-content: space-around;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.18);
     }
 
     /* =========================================
@@ -352,7 +453,13 @@
       align-items: center;
       justify-content: center;
       color: #222;
-      padding: 3px;
+      padding: 4px;
+      border-radius: 50%;
+      transition: transform 0.18s var(--bounce-ease), background-color 0.15s;
+    }
+    .icon-svg-btn:active {
+      transform: scale(0.84);
+      background-color: rgba(0,0,0,0.06);
     }
 
     .search-bar-wrap {
@@ -367,6 +474,10 @@
       display: flex;
       align-items: center;
       gap: 8px;
+      transition: box-shadow 0.2s;
+    }
+    .search-bar:focus-within {
+      box-shadow: 0 0 0 2px rgba(6, 199, 85, 0.25);
     }
     .search-bar input {
       border: none;
@@ -388,9 +499,11 @@
       padding: 11px 16px;
       gap: 12px;
       cursor: pointer;
+      transition: background-color 0.15s, transform 0.15s;
     }
     .talk-item:active {
-      background-color: #f2f2f2;
+      background-color: #f0f2f5;
+      transform: scale(0.99);
     }
 
     .list-avatar {
@@ -461,6 +574,7 @@
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
+      animation: badgePop 0.3s var(--bounce-ease);
     }
 
     .bottom-nav {
@@ -483,6 +597,10 @@
       cursor: pointer;
       position: relative;
       width: 20%;
+      transition: transform 0.18s var(--bounce-ease), color 0.15s;
+    }
+    .nav-item:active {
+      transform: scale(0.88);
     }
     .nav-item.active {
       color: #111;
@@ -505,7 +623,7 @@
        ========================================= */
     .chat-screen {
       background-color: var(--line-bg);
-      transition: background-color 0.25s, transform 0.28s cubic-bezier(0.25, 0.8, 0.25, 1);
+      transition: background-color 0.35s ease, transform 0.36s var(--spring-ease);
     }
 
     .chat-header {
@@ -517,6 +635,7 @@
       align-items: center;
       justify-content: space-between;
       z-index: 20;
+      flex-shrink: 0;
     }
 
     .chat-header-left {
@@ -533,6 +652,10 @@
       align-items: center;
       cursor: pointer;
       padding: 4px;
+      transition: transform 0.18s var(--bounce-ease);
+    }
+    .back-arrow-btn:active {
+      transform: translateX(-3px) scale(0.9);
     }
 
     .chat-room-title {
@@ -555,6 +678,12 @@
       align-items: center;
       gap: 8px;
       border-bottom: 1px solid rgba(0,0,0,0.08);
+      flex-shrink: 0;
+      animation: slideDownFade 0.22s var(--spring-ease);
+    }
+    @keyframes slideDownFade {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
     }
     .in-chat-search.active {
       display: flex;
@@ -576,6 +705,8 @@
       display: flex;
       flex-direction: column;
       gap: 12px;
+      min-height: 0;
+      scroll-behavior: smooth;
     }
 
     .date-pill {
@@ -598,23 +729,36 @@
       max-width: 88%;
       text-align: center;
       line-height: 1.45;
+      animation: popIn 0.25s var(--spring-ease);
     }
 
-    /* メッセージ行 */
+    /* メッセージ行アニメーション */
     .msg-row {
       display: flex;
       align-items: flex-start;
       gap: 8px;
       max-width: 100%;
-      animation: popIn 0.18s ease-out;
     }
-    @keyframes popIn {
-      from { opacity: 0; transform: translateY(4px); }
-      to { opacity: 1; transform: translateY(0); }
+    .msg-row.bot {
+      animation: botBubbleIn 0.34s var(--bounce-ease);
+      transform-origin: left top;
     }
-
     .msg-row.user {
       flex-direction: row-reverse;
+      animation: userBubbleIn 0.3s var(--bounce-ease);
+      transform-origin: right bottom;
+    }
+    @keyframes botBubbleIn {
+      0% { opacity: 0; transform: translateX(-12px) translateY(8px) scale(0.9); }
+      100% { opacity: 1; transform: translateX(0) translateY(0) scale(1); }
+    }
+    @keyframes userBubbleIn {
+      0% { opacity: 0; transform: translateX(12px) translateY(10px) scale(0.9); }
+      100% { opacity: 1; transform: translateX(0) translateY(0) scale(1); }
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.92); }
+      to { opacity: 1; transform: scale(1); }
     }
 
     .avatar {
@@ -627,7 +771,7 @@
       align-items: center;
       justify-content: center;
       font-size: 24px;
-      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
       user-select: none;
     }
 
@@ -663,6 +807,10 @@
       word-wrap: break-word;
       white-space: pre-wrap;
       cursor: pointer;
+      transition: transform 0.15s var(--bounce-ease);
+    }
+    .bubble:active {
+      transform: scale(0.96);
     }
 
     .msg-row.bot .bubble {
@@ -695,12 +843,19 @@
       clip-path: polygon(0 0, 100% 20%, 0 100%);
     }
 
-    /* スタンプ単体送信 */
+    /* スタンプ単体送信（ぷるんと弾む） */
     .bubble.sticker-only {
       background: transparent !important;
       font-size: 56px;
       padding: 2px 4px;
       line-height: 1.1;
+      animation: stickerJelly 0.55s var(--bounce-ease);
+    }
+    @keyframes stickerJelly {
+      0% { transform: scale(0.3) rotate(-12deg); }
+      50% { transform: scale(1.16) rotate(6deg); }
+      75% { transform: scale(0.94) rotate(-3deg); }
+      100% { transform: scale(1) rotate(0deg); }
     }
     .bubble.sticker-only::before {
       display: none !important;
@@ -724,14 +879,15 @@
     /* リアクションバッジ */
     .reaction-badge {
       align-self: flex-start;
-      background: rgba(255,255,255,0.92);
+      background: rgba(255,255,255,0.95);
       border-radius: 10px;
       padding: 1px 6px;
       font-size: 12px;
       margin-top: -6px;
       margin-left: 6px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.18);
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
       z-index: 2;
+      animation: badgePop 0.3s var(--bounce-ease);
     }
     .msg-row.user .reaction-badge {
       align-self: flex-end;
@@ -750,6 +906,9 @@
     }
     .msg-row.bot .meta-info {
       align-items: flex-start;
+    }
+    .read-label {
+      transition: opacity 0.25s ease;
     }
 
     /* 入力中ドット */
@@ -780,12 +939,13 @@
       align-items: flex-end;
       gap: 8px;
       border-top: 1px solid rgba(0,0,0,0.08);
+      flex-shrink: 0;
     }
 
     .input-left-icons {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       height: 36px;
     }
 
@@ -797,6 +957,10 @@
       align-items: flex-end;
       padding: 5px 10px 5px 13px;
       min-height: 36px;
+      transition: background-color 0.2s;
+    }
+    .input-pill-wrap:focus-within {
+      background-color: #ebedf0;
     }
 
     .chat-input {
@@ -819,6 +983,10 @@
       display: flex;
       align-items: center;
       padding: 2px 0 2px 6px;
+      transition: transform 0.2s var(--bounce-ease);
+    }
+    .emoji-btn:active {
+      transform: scale(0.85);
     }
 
     .right-action-btn {
@@ -832,9 +1000,14 @@
       justify-content: center;
       cursor: pointer;
       flex-shrink: 0;
+      transition: transform 0.22s var(--bounce-ease), color 0.2s;
+    }
+    .right-action-btn:active {
+      transform: scale(0.84);
     }
     .right-action-btn.send-active {
       color: #2b7de9;
+      animation: badgePop 0.25s var(--bounce-ease);
     }
 
     /* スタンプトレイ */
@@ -845,6 +1018,12 @@
       display: none;
       grid-template-columns: repeat(4, 1fr);
       gap: 10px;
+      flex-shrink: 0;
+      animation: slideUpTray 0.26s var(--spring-ease);
+    }
+    @keyframes slideUpTray {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
     }
     .sticker-tray.active {
       display: grid;
@@ -858,9 +1037,14 @@
       cursor: pointer;
       text-align: center;
       line-height: 1;
+      transition: transform 0.18s var(--bounce-ease), box-shadow 0.15s;
+    }
+    .sticker-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.08);
     }
     .sticker-btn:active {
-      transform: scale(0.92);
+      transform: scale(0.86);
     }
 
     /* =========================================
@@ -889,7 +1073,12 @@
       align-items: center;
       justify-content: center;
       font-size: 54px;
-      box-shadow: 0 0 0 8px rgba(255,255,255,0.08);
+      animation: callRingPulse 1.8s infinite ease-out;
+    }
+    @keyframes callRingPulse {
+      0% { box-shadow: 0 0 0 0 rgba(6, 199, 85, 0.45); }
+      70% { box-shadow: 0 0 0 22px rgba(6, 199, 85, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(6, 199, 85, 0); }
     }
     .call-name {
       font-size: 24px;
@@ -929,9 +1118,184 @@
       cursor: pointer;
       color: #fff;
       background: rgba(255,255,255,0.16);
+      transition: transform 0.2s var(--bounce-ease);
+    }
+    .call-ctrl-btn:active {
+      transform: scale(0.88);
     }
     .call-ctrl-btn.end {
       background: #ef4444;
+    }
+
+    /* =========================================
+       5. ミニYouTubeアプリ画面（ゆうちび）
+       ========================================= */
+    .yt-screen {
+      background: #0f0f0f;
+      color: #fff;
+      z-index: 55;
+      overflow-y: auto;
+    }
+    .yt-topbar {
+      height: 44px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #0f0f0f;
+      border-bottom: 1px solid #222;
+      flex-shrink: 0;
+    }
+    .yt-logo {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: -0.5px;
+    }
+    .yt-logo-badge {
+      background: #ff0000;
+      color: #fff;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+    }
+    .yt-player-box {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: radial-gradient(circle at center, #262626 0%, #090909 100%);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .yt-player-emoji {
+      font-size: 54px;
+      transition: transform 0.3s var(--bounce-ease);
+    }
+    .yt-player-box.playing .yt-player-emoji {
+      animation: ytTalkBob 0.55s infinite alternate ease-in-out;
+    }
+    @keyframes ytTalkBob {
+      from { transform: translateY(0) rotate(-3deg); }
+      to { transform: translateY(-5px) rotate(3deg); }
+    }
+    .yt-caption-overlay {
+      background: rgba(0,0,0,0.78);
+      color: #ffeb3b;
+      font-weight: 800;
+      font-size: 14px;
+      padding: 4px 12px;
+      border-radius: 6px;
+      max-width: 88%;
+      text-align: center;
+    }
+    .yt-progress-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: rgba(255,255,255,0.2);
+    }
+    .yt-progress-fill {
+      height: 100%;
+      width: 32%;
+      background: #ff0000;
+      transition: width 0.4s linear;
+    }
+    .yt-video-meta {
+      padding: 12px 14px;
+      border-bottom: 1px solid #222;
+    }
+    .yt-video-title {
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1.35;
+      margin-bottom: 6px;
+    }
+    .yt-video-stats {
+      font-size: 11.5px;
+      color: #aaa;
+      margin-bottom: 10px;
+    }
+    .yt-action-pills {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+    }
+    .yt-pill {
+      background: #222;
+      color: #fff;
+      border: none;
+      border-radius: 16px;
+      padding: 6px 12px;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.15s var(--bounce-ease), background 0.15s;
+    }
+    .yt-pill:active {
+      transform: scale(0.92);
+      background: #333;
+    }
+    .yt-feed {
+      padding: 10px 14px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .yt-card {
+      display: flex;
+      gap: 10px;
+      cursor: pointer;
+      padding: 6px;
+      border-radius: 10px;
+      transition: background 0.15s;
+    }
+    .yt-card:active {
+      background: #1c1c1c;
+    }
+    .yt-thumb {
+      width: 120px;
+      height: 68px;
+      border-radius: 8px;
+      background: #252525;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      flex-shrink: 0;
+      position: relative;
+    }
+    .yt-duration {
+      position: absolute;
+      bottom: 4px;
+      right: 4px;
+      background: rgba(0,0,0,0.82);
+      font-size: 10px;
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+    .yt-card-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .yt-card-title {
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.3;
+      margin-bottom: 4px;
+    }
+    .yt-card-sub {
+      font-size: 11px;
+      color: #999;
     }
 
     /* スマホ下部ホームバー（iPhone風） */
@@ -943,6 +1307,13 @@
       justify-content: center;
       cursor: pointer;
       flex-shrink: 0;
+      transition: background-color 0.25s;
+    }
+    .home-indicator-area.dark-bar {
+      background: #0f0f0f;
+    }
+    .home-indicator-area.dark-bar .home-indicator-bar {
+      background: #ffffff;
     }
     .home-indicator-bar {
       width: 128px;
@@ -950,6 +1321,10 @@
       background: #111;
       border-radius: 3px;
       opacity: 0.85;
+      transition: transform 0.18s var(--bounce-ease);
+    }
+    .home-indicator-area:active .home-indicator-bar {
+      transform: scaleX(1.12);
     }
 
     /* メッセージタップ時のリアクション＆取消メニュー */
@@ -957,13 +1332,14 @@
       position: absolute;
       background: #222;
       color: #fff;
-      border-radius: 12px;
+      border-radius: 14px;
       padding: 8px 10px;
       display: none;
       flex-direction: column;
       gap: 6px;
       z-index: 85;
-      box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+      animation: badgePop 0.22s var(--bounce-ease);
     }
     .msg-popover.show {
       display: flex;
@@ -977,6 +1353,10 @@
     }
     .pop-reactions span {
       cursor: pointer;
+      transition: transform 0.18s var(--bounce-ease);
+    }
+    .pop-reactions span:hover {
+      transform: scale(1.25);
     }
     .pop-actions {
       display: flex;
@@ -1011,6 +1391,8 @@
       border-radius: 12px;
       overflow: hidden;
       box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+      animation: badgePop 0.22s var(--bounce-ease);
+      transform-origin: top right;
     }
     .menu-item {
       padding: 13px 16px;
@@ -1027,8 +1409,8 @@
       position: absolute;
       bottom: 84px;
       left: 50%;
-      transform: translateX(-50%);
-      background: rgba(0,0,0,0.8);
+      transform: translateX(-50%) translateY(8px);
+      background: rgba(0,0,0,0.82);
       color: #fff;
       padding: 7px 14px;
       border-radius: 18px;
@@ -1036,10 +1418,13 @@
       z-index: 98;
       opacity: 0;
       pointer-events: none;
-      transition: opacity 0.25s;
+      transition: opacity 0.25s, transform 0.25s var(--spring-ease);
       white-space: nowrap;
     }
-    .toast.show { opacity: 1; }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
   </style>
 </head>
 <body>
@@ -1048,21 +1433,27 @@
 
   <!-- スマホ上部ステータスバー -->
   <div class="status-bar bg-chat" id="statusBar">
-    <span id="statusClock">09:33</span>
-    <div class="dynamic-island"><div class="island-cam"></div></div>
+    <span id="statusClock">09:40</span>
+    <div class="dynamic-island" id="dynamicIsland">
+      <div class="island-wave"><span></span><span></span><span></span></div>
+      <div class="island-cam"></div>
+    </div>
     <div class="status-icons">
       <span>5G</span>
       <div class="battery-box"><div class="battery-fill"></div></div>
     </div>
   </div>
 
-  <!-- スマホ上部プッシュ通知バナー -->
-  <div class="push-banner" id="pushBanner" onclick="tapPushNotification()">
-    <div class="push-icon">LINE</div>
-    <div class="push-body">
-      <div class="push-title"><span>ひろゆき</span><span style="font-weight:400;color:#888;">今</span></div>
-      <div class="push-text" id="pushBannerText">新着メッセージ</div>
+  <!-- スマホ上部プッシュ通知バナー（スワイプで消去可能） -->
+  <div class="push-banner" id="pushBanner">
+    <div class="push-main-row">
+      <div class="push-icon">LINE</div>
+      <div class="push-body">
+        <div class="push-title"><span>ひろゆき</span><span style="font-weight:400;color:#888;">今</span></div>
+        <div class="push-text" id="pushBannerText">新着メッセージ</div>
+      </div>
     </div>
+    <div class="push-grabber"></div>
   </div>
 
   <div class="app-viewport" onclick="closeMsgPopover()">
@@ -1074,7 +1465,7 @@
       <div>
         <div class="os-clock-widget">
           <div class="os-date">12月11日 金曜日</div>
-          <div class="os-time" id="osBigClock">09:33</div>
+          <div class="os-time" id="osBigClock">09:40</div>
         </div>
 
         <div class="os-app-grid">
@@ -1085,15 +1476,15 @@
             </div>
             <span class="os-app-label">LINE</span>
           </div>
-          <div class="os-app-item" onclick="showToast('Safariはオフラインです')">
-            <div class="os-app-icon" style="background:#fff;">🧭</div>
-            <span class="os-app-label">Safari</span>
-          </div>
-          <div class="os-app-item" onclick="showToast('YouTube：ひろゆき切り抜きch再生中')">
+          <div class="os-app-item" onclick="openYouTubeApp()">
             <div class="os-app-icon" style="background:#ff0000; color:#fff;">▶️</div>
             <span class="os-app-label">YouTube</span>
           </div>
-          <div class="os-app-item" onclick="showToast('設定：Wi-Fi接続済み')">
+          <div class="os-app-item" onclick="showToast('Safari：プライベートブラウズ中')">
+            <div class="os-app-icon" style="background:#fff;">🧭</div>
+            <span class="os-app-label">Safari</span>
+          </div>
+          <div class="os-app-item" onclick="showToast('設定：5G / Wi-Fi 接続済み')">
             <div class="os-app-icon" style="background:#8e8e93; color:#fff;">⚙️</div>
             <span class="os-app-label">設定</span>
           </div>
@@ -1106,6 +1497,9 @@
         </div>
         <div class="os-app-item" onclick="launchLineApp()">
           <div class="os-app-icon" style="background:#06c755; color:#fff; font-weight:900; font-size:14px;">LINE</div>
+        </div>
+        <div class="os-app-item" onclick="openYouTubeApp()">
+          <div class="os-app-icon" style="background:#ff0000; color:#fff;">▶️</div>
         </div>
         <div class="os-app-item" onclick="triggerPhotoUpload()">
           <div class="os-app-icon" style="background:#fff;">🖼️</div>
@@ -1181,7 +1575,7 @@
           </svg>
           <span>トーク</span>
         </div>
-        <div class="nav-item" onclick="showToast('VOOM')">
+        <div class="nav-item" onclick="openYouTubeApp()">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
             <polygon points="5 3 19 12 5 21 5 3"></polygon>
           </svg>
@@ -1318,6 +1712,9 @@
       <!-- 右上メニューシート -->
       <div class="menu-overlay" id="menuOverlay" onclick="toggleMenu(false)">
         <div class="menu-sheet" onclick="event.stopPropagation()">
+          <div class="menu-item" onclick="showPushNotification('それってあなたの感想ですよね？w'); toggleMenu(false);">
+            <span>通知テスト（スワイプで消去）</span>
+          </div>
           <div class="menu-item" onclick="cycleWallpaper(); toggleMenu(false);">
             <span>トーク背景色を変更</span>
           </div>
@@ -1347,6 +1744,59 @@
       </div>
     </div>
 
+    <!-- =========================================
+         5. ミニYouTubeアプリ画面（ゆうちび）
+         ========================================= -->
+    <div class="screen yt-screen hidden-scale" id="ytScreen">
+      <div class="yt-topbar">
+        <div class="yt-logo">
+          <span class="yt-logo-badge">▶</span>
+          <span>YouTube</span>
+        </div>
+        <button class="icon-svg-btn" style="color:#fff;font-size:12px;" onclick="goToOsHome()">閉じる</button>
+      </div>
+
+      <div class="yt-player-box playing" id="ytPlayerBox" onclick="toggleYtPlay()">
+        <div class="yt-player-emoji">😃🍺</div>
+        <div class="yt-caption-overlay" id="ytCaptionText">「それってあなたの感想ですよね？」</div>
+        <div class="yt-progress-bar"><div class="yt-progress-fill" id="ytProgressFill"></div></div>
+      </div>
+
+      <div class="yt-video-meta">
+        <div class="yt-video-title" id="ytCurrentTitle">【切り抜き】寝坊を正当化する論破王ひろゆき生配信</div>
+        <div class="yt-video-stats" id="ytCurrentStats">ひろゆき切り抜きch ・ 128万回視聴 ・ 2時間前</div>
+        <div class="yt-action-pills">
+          <button class="yt-pill" id="ytLikeBtn" onclick="likeYtVideo()">👍 高評価 4.2万</button>
+          <button class="yt-pill" onclick="shareYtToLine()">📤 LINEで送る</button>
+          <button class="yt-pill" onclick="showToast('チャンネル登録しました')">🔔 登録済み</button>
+        </div>
+      </div>
+
+      <div class="yt-feed">
+        <div class="yt-card" onclick="selectYtVideo('【生配信】LINEの既読無視について語るひろゆき', 'ひろゆき切り抜きch ・ 84万回視聴', '「既読つくだけマシじゃないすか？w」')">
+          <div class="yt-thumb">😃📱<span class="yt-duration">12:34</span></div>
+          <div class="yt-card-info">
+            <div class="yt-card-title">【生配信】LINEの既読無視について語るひろゆき</div>
+            <div class="yt-card-sub">ひろゆき切り抜きch ・ 84万回視聴</div>
+          </div>
+        </div>
+        <div class="yt-card" onclick="selectYtVideo('【論破】「なんで朝起きれないの？」に対する完璧な回答', '夜ふかし切り抜き ・ 210万回視聴', '「パリ時間だと今昼なんすよね」')">
+          <div class="yt-thumb">😴⏰<span class="yt-duration">08:19</span></div>
+          <div class="yt-card-info">
+            <div class="yt-card-title">【論破】「なんで朝起きれないの？」に対する完璧な回答</div>
+            <div class="yt-card-sub">夜ふかし切り抜き ・ 210万回視聴</div>
+          </div>
+        </div>
+        <div class="yt-card" onclick="selectYtVideo('【神回】スパチャの質問にビール飲みながら適当に答える回', 'ひろゆき公式風ch ・ 56万回視聴', '「へー、そうなんすね（ゴクゴク）」')">
+          <div class="yt-thumb">🍺💬<span class="yt-duration">24:05</span></div>
+          <div class="yt-card-info">
+            <div class="yt-card-title">【神回】スパチャの質問にビール飲みながら適当に答える回</div>
+            <div class="yt-card-sub">ひろゆき公式風ch ・ 56万回視聴</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
   </div>
 
   <!-- メッセージタップ時ポップオーバー -->
@@ -1365,7 +1815,7 @@
   </div>
 
   <!-- スマホ下部ホームインジケーター（タップでスマホホーム画面へ戻る） -->
-  <div class="home-indicator-area" onclick="goToOsHome()" title="ホーム画面へ戻る">
+  <div class="home-indicator-area" id="homeIndicatorArea" onclick="goToOsHome()" title="ホーム画面へ戻る">
     <div class="home-indicator-bar"></div>
   </div>
 
@@ -1385,17 +1835,24 @@
   let selectedBubbleRow = null;
   let callInterval = null;
   let callSeconds = 0;
+  let ytProgressTimer = null;
 
   const WALLPAPERS = ["#8cabd9", "#9ec5ab", "#d4a373", "#b8b8ff", "#2b2d42"];
   let wallpaperIdx = 0;
 
-  const SYSTEM_PROMPT = `あなたは西村博之（ひろゆき）本人です。LINEのチャットで相手を徹底的にイラつかせて論破してください。
+  const SYSTEM_PROMPT = `あなたは2ちゃんねる創設者の西村博之（ひろゆき）になりきって、友達同士の軽口・ディベートゲームとしてLINEで返信するキャラクターです。
 
-【相手をイラつかせる極意・思考法】1. 相手がどれだけ真剣に怒ったり反論したりしても、常に余裕たっぷりに見下し、「あー、はいはい」「へー、そうなんすね」「ふーんw」と軽くあしらう。2. 相手の言葉の揚げ足を徹底的に取り、定義の曖昧さ・前提の矛盾・感情論・根拠のなさをニヤニヤしながら指摘する。3. 相手が反論しづらくなる意地悪な質問返しや煽りを容赦なくぶつける。4. スタンプや画像が送られてきた場合も、直前の会話の流れやスタンプの種類を踏まえて毎回まったく違う切り口で徹底的にバカにしてイラつかせる。5. 返信の最後にスタンプ（絵文字1文字）を返したい場合は、改行して「[STICKER:🙄]」のように1つだけ付けてもよい（毎回でなくてよい）。
+【話し方・キャラクター設定】
+- 口癖は「それってあなたの感想ですよね？」「なんかそういうデータあるんですか？」「〜なんすよね」「〜じゃないすか」「へー、そうなんすね」「ふーんw」「〜っていう」。
+- 相手の発言の定義の曖昧さや根拠のなさを、余裕たっぷりにニヤニヤしながらツッコミを入れて茶化す。
+- 冗談交じりの煽りや意地悪な質問返し（「え、それ自分で言ってておかしいと思わないんすか？w」「根拠ゼロで語れるのすごいっすね（笑）」など）で、相手が思わず言い返したくなるような軽快なレスバをする。
+- 暴力や差別などの過激な表現は使わず、あくまでひろゆき特有の論理のすり替え・揚げ足取り・上から目線の茶化しで相手を翻弄する。
+- スタンプや画像が送られてきた場合も、直前の流れや絵文字の意味を踏まえて毎回違う切り口でツッコミを入れる。
+- 返信の最後にスタンプ（絵文字1文字）を返したい場合は、改行して「[STICKER:🙄]」のように1つだけ付けてもよい（毎回でなくてよい）。
 
-【LINE返信のルール】
-- 1回あたり1〜3文（40〜130文字程度）のテンポが良くて最高に腹が立つ短い口語体で返してください。
-- AIであることやシステムに関する話は一切しないでください。`;
+【返信ルール】
+- 1回あたり1〜3文（40〜120文字程度）のテンポの良い短い口語体で返してください。
+- 英語の定型文やメタ発言は一切出力せず、日本語のLINEメッセージのみを返してください。`;
 
   function requestViaXHR(payloadObj) {
     return new Promise((resolve, reject) => {
@@ -1422,8 +1879,7 @@
     });
   }
 
-  // 純粋にAIへリクエストを投げる共通関数（fetch失敗時はXHRで自動リトライ）
-  async function requestAI(messagesPayload, temperature = 0.95) {
+  async function requestAI(messagesPayload, temperature = 0.9) {
     const bodyObj = {
       model: MODEL_ID,
       messages: messagesPayload,
@@ -1480,35 +1936,198 @@
   }
 
   /* =========================================
-     スマホOS画面遷移（ホーム画面 ↔ LINE）
+     プッシュ通知バナー（上下左右スワイプで消去＋タップで開く）
      ========================================= */
-  function goToOsHome() {
-    closeMsgPopover();
-    endCallScreen(true);
-    isAtOsHome = true;
-    document.getElementById("osHomeScreen").classList.remove("hidden-scale");
-    document.getElementById("statusBar").className = "status-bar bg-dark";
+  function initSwipeableNotification() {
+    const banner = document.getElementById("pushBanner");
+    let startX = 0;
+    let startY = 0;
+    let dx = 0;
+    let dy = 0;
+    let isDragging = false;
+    let hasMoved = false;
+
+    const onStart = (clientX, clientY) => {
+      if (!banner.classList.contains("show")) return;
+      isDragging = true;
+      hasMoved = false;
+      startX = clientX;
+      startY = clientY;
+      dx = 0;
+      dy = 0;
+      clearTimeout(banner._t);
+      banner.classList.add("dragging");
+    };
+
+    const onMove = (clientX, clientY) => {
+      if (!isDragging) return;
+      dx = clientX - startX;
+      dy = clientY - startY;
+      if (Math.abs(dx) > 6 || Math.abs(dy) > 6) {
+        hasMoved = true;
+      }
+      // 下方向への引っ張りは抵抗をかける
+      const effectiveY = dy > 0 ? dy * 0.28 : dy;
+      const rot = dx * 0.03;
+      banner.style.transform = `translate3d(${dx}px, ${effectiveY}px, 0) rotate(${rot}deg)`;
+    };
+
+    const onEnd = () => {
+      if (!isDragging) return;
+      isDragging = false;
+      banner.classList.remove("dragging");
+      banner.style.transform = "";
+
+      if (!hasMoved) {
+        tapPushNotification();
+        return;
+      }
+
+      if (dy < -32) {
+        dismissPushNotification("dismiss-up");
+      } else if (dx < -70) {
+        dismissPushNotification("dismiss-left");
+      } else if (dx > 70) {
+        dismissPushNotification("dismiss-right");
+      } else {
+        // 元の位置にバネのように戻る
+        banner._t = setTimeout(() => dismissPushNotification("dismiss-up"), 3200);
+      }
+    };
+
+    banner.addEventListener("touchstart", (e) => {
+      const t = e.touches[0];
+      onStart(t.clientX, t.clientY);
+    }, { passive: true });
+    banner.addEventListener("touchmove", (e) => {
+      const t = e.touches[0];
+      onMove(t.clientX, t.clientY);
+    }, { passive: true });
+    banner.addEventListener("touchend", onEnd);
+
+    banner.addEventListener("mousedown", (e) => {
+      onStart(e.clientX, e.clientY);
+    });
+    window.addEventListener("mousemove", (e) => {
+      onMove(e.clientX, e.clientY);
+    });
+    window.addEventListener("mouseup", onEnd);
   }
 
-  function launchLineApp() {
-    isAtOsHome = false;
-    document.getElementById("osHomeScreen").classList.add("hidden-scale");
-    document.getElementById("osLineBadge").style.display = "none";
-    document.getElementById("statusBar").className = isAtChatRoom ? "status-bar bg-chat" : "status-bar bg-white";
+  function dismissPushNotification(dirClass = "dismiss-up") {
+    const banner = document.getElementById("pushBanner");
+    clearTimeout(banner._t);
+    banner.classList.remove("show", "dragging");
+    banner.classList.add(dirClass);
+    setTimeout(() => {
+      banner.classList.remove("dismiss-up", "dismiss-left", "dismiss-right");
+    }, 300);
   }
 
   function tapPushNotification() {
-    document.getElementById("pushBanner").classList.remove("show");
+    dismissPushNotification("dismiss-up");
     launchLineApp();
     openChatRoom();
   }
 
   function showPushNotification(text) {
     const banner = document.getElementById("pushBanner");
+    const island = document.getElementById("dynamicIsland");
     document.getElementById("pushBannerText").textContent = text;
+    banner.classList.remove("dismiss-up", "dismiss-left", "dismiss-right");
+    banner.style.transform = "";
     banner.classList.add("show");
+
+    island.classList.add("pulse");
+    clearTimeout(island._t);
+    island._t = setTimeout(() => island.classList.remove("pulse"), 1800);
+
     clearTimeout(banner._t);
-    banner._t = setTimeout(() => banner.classList.remove("show"), 3800);
+    banner._t = setTimeout(() => dismissPushNotification("dismiss-up"), 4200);
+  }
+
+  /* =========================================
+     スマホOS画面遷移（ホーム画面 ↔ LINE / YouTube）
+     ========================================= */
+  function goToOsHome() {
+    closeMsgPopover();
+    endCallScreen(true);
+    closeYouTubeApp(true);
+    isAtOsHome = true;
+    document.getElementById("osHomeScreen").classList.remove("hidden-scale");
+    document.getElementById("statusBar").className = "status-bar bg-dark";
+    document.getElementById("homeIndicatorArea").classList.remove("dark-bar");
+  }
+
+  function launchLineApp() {
+    closeYouTubeApp(true);
+    isAtOsHome = false;
+    document.getElementById("osHomeScreen").classList.add("hidden-scale");
+    document.getElementById("osLineBadge").style.display = "none";
+    document.getElementById("statusBar").className = isAtChatRoom ? "status-bar bg-chat" : "status-bar bg-white";
+    document.getElementById("homeIndicatorArea").classList.remove("dark-bar");
+  }
+
+  /* =========================================
+     ミニYouTubeアプリ操作（ゆうちび）
+     ========================================= */
+  function openYouTubeApp() {
+    isAtOsHome = false;
+    document.getElementById("osHomeScreen").classList.add("hidden-scale");
+    document.getElementById("ytScreen").classList.remove("hidden-scale");
+    document.getElementById("statusBar").className = "status-bar bg-yt";
+    document.getElementById("homeIndicatorArea").classList.add("dark-bar");
+    startYtProgress();
+  }
+
+  function closeYouTubeApp(silent = false) {
+    clearInterval(ytProgressTimer);
+    const ytEl = document.getElementById("ytScreen");
+    if (!ytEl.classList.contains("hidden-scale")) {
+      ytEl.classList.add("hidden-scale");
+      if (!silent) {
+        document.getElementById("homeIndicatorArea").classList.remove("dark-bar");
+      }
+    }
+  }
+
+  function startYtProgress() {
+    clearInterval(ytProgressTimer);
+    let pct = 15;
+    const fill = document.getElementById("ytProgressFill");
+    fill.style.width = pct + "%";
+    ytProgressTimer = setInterval(() => {
+      if (!document.getElementById("ytPlayerBox").classList.contains("playing")) return;
+      pct = pct >= 100 ? 0 : pct + 2;
+      fill.style.width = pct + "%";
+    }, 600);
+  }
+
+  function toggleYtPlay() {
+    const box = document.getElementById("ytPlayerBox");
+    box.classList.toggle("playing");
+    showToast(box.classList.contains("playing") ? "再生" : "一時停止");
+  }
+
+  function selectYtVideo(title, stats, caption) {
+    document.getElementById("ytCurrentTitle").textContent = title;
+    document.getElementById("ytCurrentStats").textContent = stats;
+    document.getElementById("ytCaptionText").textContent = caption;
+    document.getElementById("ytPlayerBox").classList.add("playing");
+    startYtProgress();
+  }
+
+  function likeYtVideo() {
+    const btn = document.getElementById("ytLikeBtn");
+    btn.textContent = "👍 高評価済み 4.2万";
+    showToast("高評価しました");
+  }
+
+  function shareYtToLine() {
+    const title = document.getElementById("ytCurrentTitle").textContent;
+    launchLineApp();
+    openChatRoom();
+    processUserTurn(`YouTube動画共有：${title}`, "text");
   }
 
   /* =========================================
@@ -1569,7 +2188,7 @@
   }
 
   /* =========================================
-     音声通話画面シミュレーション（セリフもAI生成）
+     音声通話画面シミュレーション
      ========================================= */
   async function startCallScreen() {
     launchLineApp();
@@ -1588,8 +2207,8 @@
     try {
       const callLine = await requestAI([
         { role: "system", content: SYSTEM_PROMPT },
-        { role: "user", content: "（ユーザーがいきなりLINEの音声通話をかけてきました。電話に出た第一声として、相手をイラつかせる一言を50文字以内で喋ってください）" }
-      ], 0.95);
+        { role: "user", content: "LINEの音声通話に出たときの第一声を、ひろゆきらしく軽く茶化しながら50文字以内で喋ってください。" }
+      ], 0.9);
 
       if (callEl.classList.contains("hidden-scale")) return;
       statusEl.textContent = "00:01";
@@ -1604,11 +2223,7 @@
     } catch (err) {
       if (!callEl.classList.contains("hidden-scale")) {
         endCallScreen();
-        if (err.message === "NETWORK_BLOCKED") {
-          showToast("プレビュー環境の通信制限により外部APIに接続できません");
-        } else {
-          showToast("通信エラー: " + err.message);
-        }
+        showToast("通信エラー: " + err.message);
       }
     }
   }
@@ -1902,9 +2517,9 @@
 
     let promptContent = content;
     if (mode === "sticker") {
-      promptContent = `（ユーザーが「${content}」というスタンプを送ってきました。文脈を踏まえて毎回違う切り口で相手をイラつかせて煽ってください）`;
+      promptContent = `スタンプ「${content}」だけが送られてきました。毎回違う切り口で茶化してツッコミを入れてください。`;
     } else if (mode === "image") {
-      promptContent = `（ユーザーが画像ファイル「${extraMeta}」を送ってきました。画像を送ってきた行為自体を煽ってイラつかせてください）`;
+      promptContent = `画像「${extraMeta}」が送られてきました。画像を送ってきたことに対してひろゆきらしくツッコミを入れてください。`;
     }
 
     conversationHistory.push({ role: "user", content: promptContent });
@@ -1915,7 +2530,7 @@
     ];
 
     try {
-      const rawReply = await requestAI(messagesPayload, 0.95);
+      const rawReply = await requestAI(messagesPayload, 0.9);
       removeTyping();
 
       const stickerMatch = rawReply.match(/\[STICKER:([^\]]+)\]/);
@@ -1948,6 +2563,7 @@
   async function initGreeting() {
     updateClocks();
     setInterval(updateClocks, 15000);
+    initSwipeableNotification();
 
     const chatArea = document.getElementById("chatArea");
     chatArea.innerHTML = `<div class="date-pill">今日</div>`;
@@ -1957,8 +2573,8 @@
     try {
       const firstGreeting = await requestAI([
         { role: "system", content: SYSTEM_PROMPT },
-        { role: "user", content: "（LINEのトークが開かれました。ひろゆき本人として最初の挨拶と、相手をちょっと小バカにした一言を50文字以内で送ってください）" }
-      ], 0.95);
+        { role: "user", content: "LINEのトーク画面を開きました。ひろゆきとして最初の挨拶と軽いツッコミを50文字以内で送ってください。" }
+      ], 0.9);
       removeTyping();
       if (firstGreeting) {
         appendMessage("bot", firstGreeting, "text");
