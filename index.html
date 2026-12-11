@@ -134,7 +134,7 @@
     /* イントロセクション（3.） */
     .hero-pi {
       text-align: center;
-      padding: 36px 12px 44px;
+      padding: 36px 12px 34px;
     }
 
     .hero-caption {
@@ -158,12 +158,18 @@
       display: inline-block;
     }
 
-    /* 誕生日・数列検索バー */
+    /* コントロールパネル（数列探索 ＋ 指定桁ワープ） */
+    .control-grid {
+      margin: 14px auto 16px;
+      max-width: 680px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 10px;
+    }
+
     .search-bar-wrap {
-      margin: 18px auto 34px;
-      max-width: 480px;
       display: flex;
-      gap: 8px;
+      gap: 6px;
       background: var(--glass-bg);
       border: 1px solid var(--glass-border);
       padding: 6px;
@@ -173,11 +179,12 @@
 
     .search-input {
       flex: 1;
+      min-width: 0;
       background: transparent;
       border: none;
       color: #fff;
       padding: 6px 14px;
-      font-size: 13px;
+      font-size: 12.5px;
       font-family: inherit;
       outline: none;
     }
@@ -189,16 +196,44 @@
       background: linear-gradient(135deg, #f3d078, #d4a338);
       color: #090d16;
       border: none;
-      padding: 7px 16px;
+      padding: 7px 15px;
       border-radius: 999px;
       font-size: 12px;
       font-weight: 600;
       font-family: inherit;
       cursor: pointer;
+      white-space: nowrap;
       transition: transform 0.15s;
+    }
+    .search-btn.cyan {
+      background: linear-gradient(135deg, #6ee7ff, #38bdf8);
     }
     .search-btn:active {
       transform: scale(0.95);
+    }
+
+    /* クイックワープ用プリセットチップ */
+    .quick-jumps {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .jump-chip {
+      background: rgba(110, 231, 255, 0.06);
+      border: 1px solid rgba(110, 231, 255, 0.22);
+      color: var(--cyan-accent);
+      font-size: 11px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.2s;
+    }
+    .jump-chip:hover {
+      background: rgba(110, 231, 255, 0.16);
+      transform: translateY(-1px);
     }
 
     .search-status {
@@ -225,13 +260,19 @@
       background: rgba(255, 255, 255, 0.025);
       border: 1px solid rgba(255, 255, 255, 0.06);
       border-radius: 14px;
-      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s, border-color 0.25s;
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s, border-color 0.25s, box-shadow 0.25s;
       animation: rowFadeIn 0.55s ease forwards;
+      cursor: pointer;
     }
     .digit-row:hover {
       background: rgba(255, 255, 255, 0.055);
       border-color: rgba(243, 208, 120, 0.3);
       transform: translateY(-2px);
+    }
+    .digit-row.playing-row {
+      background: rgba(243, 208, 120, 0.09);
+      border-color: rgba(243, 208, 120, 0.45);
+      box-shadow: 0 0 24px rgba(243, 208, 120, 0.14);
     }
 
     @keyframes rowFadeIn {
@@ -251,6 +292,10 @@
       min-width: 68px;
       font-variant-numeric: tabular-nums;
       opacity: 0.75;
+    }
+    .digit-row.playing-row .row-index {
+      color: var(--gold-accent);
+      opacity: 1;
     }
 
     .row-digits {
@@ -283,6 +328,12 @@
       color: #fff;
       box-shadow: 0 0 14px rgba(243, 208, 120, 0.65);
       transform: scale(1.18);
+      font-weight: 600;
+    }
+    .d-char.singing {
+      background: rgba(110, 231, 255, 0.28);
+      transform: scale(1.28);
+      text-shadow: 0 0 14px currentColor;
       font-weight: 600;
     }
 
@@ -342,11 +393,27 @@
     <div class="three-point">3.</div>
   </section>
 
-  <!-- 数字列検索（誕生日や好きな数字を探す） -->
-  <div class="search-bar-wrap">
-    <input type="tel" class="search-input" id="seqInput" placeholder="数列を探す（例: 1211, 777, 314）" maxlength="10" onkeydown="if(event.key==='Enter') searchSequence()">
-    <button class="search-btn" onclick="searchSequence()">探索</button>
+  <!-- コントロールパネル：指定桁ワープ ＆ 数列探索 -->
+  <div class="control-grid">
+    <div class="search-bar-wrap">
+      <input type="tel" class="search-input" id="jumpDigitInput" placeholder="指定桁へ一気に移動（例: 500, 2000）" maxlength="6" onkeydown="if(event.key==='Enter') jumpToDigit()">
+      <button class="search-btn cyan" onclick="jumpToDigit()">ワープ</button>
+    </div>
+    <div class="search-bar-wrap">
+      <input type="tel" class="search-input" id="seqInput" placeholder="数列を探す（例: 1211, 777, 314）" maxlength="10" onkeydown="if(event.key==='Enter') searchSequence()">
+      <button class="search-btn" onclick="searchSequence()">探索</button>
+    </div>
   </div>
+
+  <!-- ワンタップ・クイックワープ -->
+  <div class="quick-jumps">
+    <button class="jump-chip" onclick="jumpToDigit(100)">第100桁</button>
+    <button class="jump-chip" onclick="jumpToDigit(500)">第500桁</button>
+    <button class="jump-chip" onclick="jumpToDigit(762)">第762桁 (ファインマン点 999999)</button>
+    <button class="jump-chip" onclick="jumpToDigit(2000)">第2,000桁</button>
+    <button class="jump-chip" onclick="jumpToDigit(5000)">第5,000桁</button>
+  </div>
+
   <div class="search-status" id="searchStatus"></div>
 
   <!-- 無限に伸びる円周率の桁ストリーム -->
@@ -362,7 +429,6 @@
 <script>
   /* =========================================================
      1. リアルタイム無限円周率ジェネレーター（BigInt Spigot Algorithm）
-     Gibbonsのストリーミングアルゴリズムによりメモリを圧迫せず無限桁生成
      ========================================================= */
   function* piDigitGenerator() {
     let q = 1n;
@@ -381,20 +447,22 @@
   }
 
   const piGen = piDigitGenerator();
-  // 最初の整数部 "3" を消費して小数第1位からスタート
-  piGen.next();
+  piGen.next(); // 整数部 "3" をスキップして小数第1位から開始
 
-  let generatedDigits = []; // 小数第1位からの全数字配列
+  let generatedDigits = [];
   const DIGITS_PER_ROW = 10;
   let isAutoFlow = false;
   let autoFlowRaf = null;
 
   /* =========================================================
-     2. Web Audio API：美しいペンタトニック・ハープ音合成
+     2. Web Audio API：上の行から下の行へと永遠に連なる連続演奏エンジン
      ========================================================= */
   let audioCtx = null;
   let isSoundOn = false;
-  // 数字 0〜9 に対応する美しい倍音スケール（Cメジャーペンタトニック拡張）
+  let currentPlayPos = 0; // 現在演奏中のグローバル桁位置（0 = 小数第1位）
+  let seqStepTimer = null;
+
+  // 数字 0〜9 に対応する美しいペンタトニック・ハープ音階
   const SCALE_FREQS = [
     261.63, // 0: C4
     293.66, // 1: D4
@@ -408,25 +476,92 @@
     880.00  // 9: A5
   ];
 
+  function ensureAudioContext() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+  }
+
   function toggleAmbientAudio() {
     const btn = document.getElementById("soundBtn");
     if (!isSoundOn) {
-      if (!audioCtx) {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      }
-      if (audioCtx.state === "suspended") audioCtx.resume();
+      ensureAudioContext();
       isSoundOn = true;
-      btn.textContent = "♪ 音色: ON";
+      btn.textContent = "♪ 連続演奏中";
       btn.classList.add("active");
-      playDigitNote(3, 0.08);
+      startContinuousPlayback(currentPlayPos);
     } else {
       isSoundOn = false;
       btn.textContent = "♪ 音色: OFF";
       btn.classList.remove("active");
+      stopContinuousPlayback();
     }
   }
 
-  function playDigitNote(digit, volume = 0.045) {
+  function stopContinuousPlayback() {
+    if (seqStepTimer) {
+      clearTimeout(seqStepTimer);
+      seqStepTimer = null;
+    }
+    document.querySelectorAll(".digit-row.playing-row").forEach(el => el.classList.remove("playing-row"));
+    document.querySelectorAll(".d-char.singing").forEach(el => el.classList.remove("singing"));
+  }
+
+  // 指定した桁位置からスタートし、1桁ずつ奏でながら自動的に次の下の行へ進み続ける
+  function startContinuousPlayback(startPos = 0) {
+    stopContinuousPlayback();
+    currentPlayPos = Math.max(0, startPos);
+    if (!isSoundOn) return;
+
+    const stepNote = () => {
+      if (!isSoundOn) return;
+
+      // 演奏位置が生成済み桁の末尾に近づいたら、裏で自動的に新しい行を追加して永遠に続ける
+      if (currentPlayPos >= generatedDigits.length - 20) {
+        appendPiRows(10);
+      }
+
+      const pos = currentPlayPos;
+      const d = generatedDigits[pos];
+      const rowIndex = Math.floor(pos / DIGITS_PER_ROW);
+      const isRowStart = (pos % DIGITS_PER_ROW) === 0;
+
+      // 行の切り替わりタイミングでその行を光らせ、画面外なら滑らかに追従スクロール
+      if (isRowStart || !document.querySelector(".digit-row.playing-row")) {
+        document.querySelectorAll(".digit-row.playing-row").forEach(el => el.classList.remove("playing-row"));
+        const rowEl = document.querySelector(`.digit-row[data-row="${rowIndex}"]`);
+        if (rowEl) {
+          rowEl.classList.add("playing-row");
+          const rect = rowEl.getBoundingClientRect();
+          if (rect.bottom > window.innerHeight - 70 || rect.top < 80) {
+            rowEl.scrollIntoView({ behavior: "smooth", block: "center" });
+          }
+        }
+      }
+
+      // 1桁分の音色と波紋・光彩を再生
+      playDigitNote(d, isRowStart ? 0.055 : 0.04, 0.52);
+      spawnDigitRipple(d);
+
+      const charEl = document.querySelector(`.d-char[data-pos="${pos}"]`);
+      if (charEl) {
+        charEl.classList.add("singing");
+        setTimeout(() => charEl.classList.remove("singing"), 220);
+      }
+
+      currentPlayPos++;
+      // 行末（10桁目）のあとだけほんの少し呼吸を置いて次の行へ移る
+      const nextDelay = (currentPlayPos % DIGITS_PER_ROW === 0) ? 310 : 185;
+      seqStepTimer = setTimeout(stepNote, nextDelay);
+    };
+
+    stepNote();
+  }
+
+  function playDigitNote(digit, volume = 0.045, duration = 0.55) {
     if (!isSoundOn || !audioCtx) return;
     const now = audioCtx.currentTime;
     const osc = audioCtx.createOscillator();
@@ -436,13 +571,13 @@
     osc.frequency.setValueAtTime(SCALE_FREQS[digit % 10], now);
 
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(volume, now + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+    gain.gain.linearRampToValueAtTime(volume, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
     osc.connect(gain);
     gain.connect(audioCtx.destination);
     osc.start(now);
-    osc.stop(now + 0.68);
+    osc.stop(now + duration + 0.03);
   }
 
   /* =========================================================
@@ -485,7 +620,6 @@
   function animateCosmos() {
     ctx.clearRect(0, 0, cosmosCanvas.width, cosmosCanvas.height);
 
-    // 深い夜空のグラデーション光彩
     const grad = ctx.createRadialGradient(
       cosmosCanvas.width * 0.5, cosmosCanvas.height * 0.35, 20,
       cosmosCanvas.width * 0.5, cosmosCanvas.height * 0.5, Math.max(cosmosCanvas.width, cosmosCanvas.height) * 0.8
@@ -495,7 +629,6 @@
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, cosmosCanvas.width, cosmosCanvas.height);
 
-    // 回転する神聖幾何学リング（スクロール量と連動）
     const scrollAngle = window.scrollY * 0.0008;
     const cx = cosmosCanvas.width / 2;
     const cy = cosmosCanvas.height / 2;
@@ -510,7 +643,6 @@
     ctx.arc(0, 0, baseRadius, 0, Math.PI * 2);
     ctx.stroke();
 
-    // 内接正十二角形の繊細なライン
     ctx.beginPath();
     for (let i = 0; i <= 12; i++) {
       const a = (i / 12) * Math.PI * 2;
@@ -522,7 +654,6 @@
     ctx.stroke();
     ctx.restore();
 
-    // 星々の瞬き
     for (const s of stars) {
       s.alpha += s.twinkle;
       if (s.alpha > 0.9 || s.alpha < 0.15) s.twinkle *= -1;
@@ -532,7 +663,6 @@
       ctx.fill();
     }
 
-    // 数字生成時の光の波紋
     for (let i = ripples.length - 1; i >= 0; i--) {
       const rp = ripples[i];
       rp.r += 1.6;
@@ -550,19 +680,32 @@
   animateCosmos();
 
   /* =========================================================
-     4. 無限行の生成とDOM追加
+     4. 無限行の生成とDOM追加（任意の桁・行タップでそこから連続再生）
      ========================================================= */
   const streamEl = document.getElementById("digitsStream");
   const totalDigitsEl = document.getElementById("totalDigitsEl");
 
-  function appendPiRows(rowCount = 12, silent = false) {
+  function appendPiRows(rowCount = 12) {
     const frag = document.createDocumentFragment();
-    let lastDigit = 3;
 
     for (let r = 0; r < rowCount; r++) {
+      const rowIndex = Math.floor(generatedDigits.length / DIGITS_PER_ROW);
       const startIdx = generatedDigits.length + 1;
+
       const rowDiv = document.createElement("div");
       rowDiv.className = "digit-row";
+      rowDiv.dataset.row = rowIndex;
+      rowDiv.title = "タップするとこの行から連続演奏します";
+      rowDiv.onclick = () => {
+        if (!isSoundOn) {
+          ensureAudioContext();
+          isSoundOn = true;
+          const btn = document.getElementById("soundBtn");
+          btn.textContent = "♪ 連続演奏中";
+          btn.classList.add("active");
+        }
+        startContinuousPlayback(rowIndex * DIGITS_PER_ROW);
+      };
 
       const idxSpan = document.createElement("span");
       idxSpan.className = "row-index";
@@ -575,16 +718,22 @@
         const d = piGen.next().value;
         const globalPos = generatedDigits.length;
         generatedDigits.push(d);
-        lastDigit = d;
 
         const span = document.createElement("span");
         span.className = `d-char c-${d}`;
         span.textContent = d;
         span.dataset.pos = globalPos;
-        span.title = `小数第 ${globalPos + 1} 位: ${d}`;
-        span.onclick = () => {
-          playDigitNote(d, 0.09);
-          spawnDigitRipple(d);
+        span.title = `小数第 ${globalPos + 1} 位: ${d}（タップでここから連続再生）`;
+        span.onclick = (e) => {
+          e.stopPropagation();
+          if (!isSoundOn) {
+            ensureAudioContext();
+            isSoundOn = true;
+            const btn = document.getElementById("soundBtn");
+            btn.textContent = "♪ 連続演奏中";
+            btn.classList.add("active");
+          }
+          startContinuousPlayback(globalPos);
         };
         digitsWrap.appendChild(span);
       }
@@ -596,27 +745,68 @@
 
     streamEl.appendChild(frag);
     totalDigitsEl.textContent = generatedDigits.length.toLocaleString();
-
-    if (!silent) {
-      playDigitNote(lastDigit, 0.035);
-      spawnDigitRipple(lastDigit);
-    }
   }
 
   // 初期表示用に最初の18行（180桁）を生成
-  appendPiRows(18, true);
+  appendPiRows(18);
 
   // IntersectionObserverで画面下部に近づくたび永遠に桁を追加
   const sentinelObserver = new IntersectionObserver((entries) => {
     if (entries[0].isIntersecting) {
-      appendPiRows(10, false);
+      appendPiRows(10);
     }
   }, { rootMargin: "450px" });
 
   sentinelObserver.observe(document.getElementById("sentinel"));
 
   /* =========================================================
-     5. 自動散歩モード（ゆっくり無限に降り続ける）
+     5. 指定した桁数まで一気にワープ＆そこから連続演奏
+     ========================================================= */
+  function jumpToDigit(presetTarget) {
+    const inputEl = document.getElementById("jumpDigitInput");
+    const statusEl = document.getElementById("searchStatus");
+    const rawNum = presetTarget !== undefined
+      ? presetTarget
+      : parseInt(inputEl.value.replace(/[^0-9]/g, ""), 10);
+
+    if (!rawNum || rawNum < 1) {
+      statusEl.textContent = "1以上の桁数を入力してください（例: 500, 2000）";
+      return;
+    }
+
+    const MAX_JUMP = 20000;
+    const targetDigit = Math.min(rawNum, MAX_JUMP);
+    if (presetTarget !== undefined) {
+      inputEl.value = targetDigit;
+    }
+
+    document.querySelectorAll(".d-char.highlight").forEach(el => el.classList.remove("highlight"));
+
+    if (generatedDigits.length < targetDigit) {
+      const neededRows = Math.ceil((targetDigit - generatedDigits.length) / DIGITS_PER_ROW) + 3;
+      appendPiRows(neededRows);
+    }
+
+    const targetPos = targetDigit - 1;
+    const targetEl = document.querySelector(`.d-char[data-pos="${targetPos}"]`);
+    if (targetEl) {
+      targetEl.classList.add("highlight");
+      targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
+
+      const val = generatedDigits[targetPos];
+      statusEl.textContent = rawNum > MAX_JUMP
+        ? `⚡ 安全上限の小数第 ${MAX_JUMP.toLocaleString()} 位へワープしました（数字: ${val}）`
+        : `⚡ 小数第 ${targetDigit.toLocaleString()} 位へワープしました（数字: ${val}）`;
+
+      currentPlayPos = targetPos;
+      if (isSoundOn) {
+        startContinuousPlayback(targetPos);
+      }
+    }
+  }
+
+  /* =========================================================
+     6. 自動散歩モード（ゆっくり無限に降り続ける）
      ========================================================= */
   function toggleAutoFlow() {
     const btn = document.getElementById("autoScrollBtn");
@@ -626,7 +816,7 @@
       btn.classList.add("active");
       const stepScroll = () => {
         if (!isAutoFlow) return;
-        window.scrollBy(0, 1.4);
+        window.scrollBy(0, 1.5);
         autoFlowRaf = requestAnimationFrame(stepScroll);
       };
       autoFlowRaf = requestAnimationFrame(stepScroll);
@@ -638,7 +828,7 @@
   }
 
   /* =========================================================
-     6. 数列探索機能（自分の誕生日などが何桁目にあるか探す）
+     7. 数列探索機能（自分の誕生日などが何桁目にあるか探す）
      ========================================================= */
   function searchSequence() {
     const raw = document.getElementById("seqInput").value.replace(/[^0-9]/g, "");
@@ -648,14 +838,12 @@
       return;
     }
 
-    // 既存のハイライトを解除
     document.querySelectorAll(".d-char.highlight").forEach(el => el.classList.remove("highlight"));
 
-    // 最大8,000桁までリアルタイムに計算して探索
-    const MAX_SEARCH = 8000;
+    const MAX_SEARCH = 10000;
     let joined = generatedDigits.join("");
     while (joined.indexOf(raw) === -1 && generatedDigits.length < MAX_SEARCH) {
-      appendPiRows(25, true);
+      appendPiRows(25);
       joined = generatedDigits.join("");
     }
 
@@ -672,8 +860,10 @@
       }
       if (targetEl) {
         targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
-        playDigitNote(Number(raw[0]), 0.1);
-        spawnDigitRipple(Number(raw[0]));
+        currentPlayPos = foundIdx;
+        if (isSoundOn) {
+          startContinuousPlayback(foundIdx);
+        }
       }
     } else {
       statusEl.textContent = `現在展開した ${generatedDigits.length.toLocaleString()} 桁の中にはまだ現れていません。さらに下へ進んでみましょう。`;
