@@ -1,0 +1,1988 @@
+# スマホ再現LINE（ひろゆきトーク）
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>LINE</title>
+  <style>
+    :root {
+      --line-bg: #8cabd9;
+      --line-header-chat: rgba(140, 171, 217, 0.94);
+      --line-green: #8de055;
+      --line-brand: #06c755;
+      --line-white: #ffffff;
+      --text-main: #111111;
+      --text-gray: #8c8c8c;
+      --border-light: #ebebeb;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #23272f 0%, #0d0f12 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    /* スマホ筐体フレーム */
+    .phone-frame {
+      width: 100%;
+      max-width: 420px;
+      height: 100%;
+      max-height: 860px;
+      background-color: #fff;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75);
+    }
+
+    @media (min-width: 480px) {
+      .phone-frame {
+        height: 94vh;
+        border-radius: 44px;
+        border: 10px solid #1c1c1e;
+      }
+    }
+
+    /* =========================================
+       スマホ上部ステータスバー＆ダイナミックアイランド
+       ========================================= */
+    .status-bar {
+      height: 36px;
+      padding: 6px 20px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 90;
+      position: relative;
+      user-select: none;
+      flex-shrink: 0;
+      transition: background-color 0.25s, color 0.25s;
+    }
+
+    .status-bar.bg-white {
+      background-color: #ffffff;
+      color: #111111;
+    }
+    .status-bar.bg-chat {
+      background-color: var(--line-header-chat);
+      color: #111111;
+    }
+    .status-bar.bg-dark {
+      background-color: transparent;
+      color: #ffffff;
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+    }
+
+    .dynamic-island {
+      width: 96px;
+      height: 24px;
+      background-color: #000;
+      border-radius: 14px;
+      position: absolute;
+      left: 50%;
+      top: 6px;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 8px;
+    }
+    .island-cam {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #1e3a8a 20%, #090d16 80%);
+    }
+
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+    }
+
+    .battery-box {
+      width: 22px;
+      height: 11px;
+      border: 1.4px solid currentColor;
+      border-radius: 3px;
+      padding: 1px;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .battery-box::after {
+      content: "";
+      position: absolute;
+      right: -3px;
+      width: 1.5px;
+      height: 4px;
+      background: currentColor;
+      border-radius: 0 1px 1px 0;
+    }
+    .battery-fill {
+      width: 82%;
+      height: 100%;
+      background: currentColor;
+      border-radius: 1px;
+    }
+
+    /* スマホ通知バナー（ロック/ホーム画面時） */
+    .push-banner {
+      position: absolute;
+      top: 42px;
+      left: 12px;
+      right: 12px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      border-radius: 16px;
+      padding: 10px 14px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      z-index: 95;
+      transform: translateY(-140%);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+    .push-banner.show {
+      transform: translateY(0);
+    }
+    .push-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      background: #06c755;
+      color: #fff;
+      font-weight: 900;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .push-body {
+      flex: 1;
+      min-width: 0;
+    }
+    .push-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #111;
+      display: flex;
+      justify-content: space-between;
+    }
+    .push-text {
+      font-size: 12px;
+      color: #333;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* =========================================
+       画面コンテナ管理
+       ========================================= */
+    .app-viewport {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      background-color: #fff;
+      transition: transform 0.28s cubic-bezier(0.25, 0.8, 0.25, 1), opacity 0.25s;
+    }
+
+    .screen.hidden-left {
+      transform: translateX(-30%);
+      pointer-events: none;
+    }
+    .screen.hidden-right {
+      transform: translateX(100%);
+      pointer-events: none;
+    }
+    .screen.hidden-scale {
+      transform: scale(0.92);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* =========================================
+       1. スマホのホーム画面（iOS風）
+       ========================================= */
+    .os-home-screen {
+      background: linear-gradient(160deg, #1d3557 0%, #457b9d 45%, #a8dadc 100%);
+      padding: 46px 22px 24px;
+      justify-content: space-between;
+      z-index: 40;
+    }
+
+    .os-clock-widget {
+      color: #fff;
+      text-align: center;
+      margin-top: 16px;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    }
+    .os-date {
+      font-size: 15px;
+      font-weight: 600;
+      opacity: 0.92;
+    }
+    .os-time {
+      font-size: 64px;
+      font-weight: 700;
+      line-height: 1.05;
+      letter-spacing: -2px;
+    }
+
+    .os-app-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px 14px;
+      margin-top: 24px;
+    }
+
+    .os-app-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .os-app-item:active .os-app-icon {
+      transform: scale(0.9);
+      filter: brightness(0.85);
+    }
+
+    .os-app-icon {
+      width: 58px;
+      height: 58px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.22);
+      position: relative;
+      transition: transform 0.12s;
+    }
+    .os-app-badge {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      background: #ff3b30;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      min-width: 20px;
+      height: 20px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 5px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    }
+    .os-app-label {
+      color: #fff;
+      font-size: 11px;
+      font-weight: 500;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.45);
+    }
+
+    .os-dock {
+      background: rgba(255, 255, 255, 0.28);
+      backdrop-filter: blur(16px);
+      border-radius: 26px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-around;
+    }
+
+    /* =========================================
+       2. トーク一覧画面
+       ========================================= */
+    .list-header {
+      padding: 10px 16px 8px;
+      background-color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .list-title {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .icon-svg-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #222;
+      padding: 3px;
+    }
+
+    .search-bar-wrap {
+      padding: 4px 16px 10px;
+      background-color: #fff;
+    }
+
+    .search-bar {
+      background-color: #f2f3f5;
+      border-radius: 8px;
+      padding: 7px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .search-bar input {
+      border: none;
+      background: transparent;
+      font-size: 14px;
+      width: 100%;
+      outline: none;
+      color: #111;
+    }
+
+    .talk-list {
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .talk-item {
+      display: flex;
+      align-items: center;
+      padding: 11px 16px;
+      gap: 12px;
+      cursor: pointer;
+    }
+    .talk-item:active {
+      background-color: #f2f2f2;
+    }
+
+    .list-avatar {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background-color: #f4f5f7;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 31px;
+      flex-shrink: 0;
+      border: 1px solid rgba(0,0,0,0.06);
+    }
+
+    .talk-item-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .talk-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 3px;
+    }
+
+    .talk-item-name {
+      font-size: 15.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .talk-item-time {
+      font-size: 11px;
+      color: #999;
+      flex-shrink: 0;
+    }
+
+    .talk-item-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .talk-item-preview {
+      font-size: 13px;
+      color: #777;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .unread-badge {
+      background-color: var(--line-brand);
+      color: #fff;
+      font-size: 11px;
+      font-weight: bold;
+      min-width: 19px;
+      height: 19px;
+      padding: 0 5px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .bottom-nav {
+      height: 52px;
+      border-top: 1px solid var(--border-light);
+      background-color: #fafafa;
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      color: #888;
+      font-size: 10px;
+      cursor: pointer;
+      position: relative;
+      width: 20%;
+    }
+    .nav-item.active {
+      color: #111;
+      font-weight: bold;
+    }
+    .nav-badge {
+      position: absolute;
+      top: -2px;
+      right: 18px;
+      background-color: var(--line-brand);
+      color: #fff;
+      font-size: 9px;
+      font-weight: bold;
+      padding: 1px 5px;
+      border-radius: 8px;
+    }
+
+    /* =========================================
+       3. トークルーム画面
+       ========================================= */
+    .chat-screen {
+      background-color: var(--line-bg);
+      transition: background-color 0.25s, transform 0.28s cubic-bezier(0.25, 0.8, 0.25, 1);
+    }
+
+    .chat-header {
+      height: 48px;
+      padding: 0 12px;
+      background-color: rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 20;
+    }
+
+    .chat-header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .back-arrow-btn {
+      background: none;
+      border: none;
+      color: #111;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      padding: 4px;
+    }
+
+    .chat-room-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: #111;
+    }
+
+    .chat-header-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    /* トーク内検索バー */
+    .in-chat-search {
+      background: rgba(255,255,255,0.95);
+      padding: 6px 12px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid rgba(0,0,0,0.08);
+    }
+    .in-chat-search.active {
+      display: flex;
+    }
+    .in-chat-search input {
+      flex: 1;
+      border: none;
+      background: #f0f1f3;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .chat-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .date-pill {
+      align-self: center;
+      background-color: rgba(0, 0, 0, 0.22);
+      color: #fff;
+      font-size: 11px;
+      padding: 3px 12px;
+      border-radius: 12px;
+      margin: 2px 0 4px;
+    }
+
+    .system-notice {
+      align-self: center;
+      background-color: rgba(0, 0, 0, 0.24);
+      color: #fff;
+      font-size: 11px;
+      padding: 6px 12px;
+      border-radius: 12px;
+      max-width: 88%;
+      text-align: center;
+      line-height: 1.45;
+    }
+
+    /* メッセージ行 */
+    .msg-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      max-width: 100%;
+      animation: popIn 0.18s ease-out;
+    }
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .msg-row.user {
+      flex-direction: row-reverse;
+    }
+
+    .avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background-color: #ffffff;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+      user-select: none;
+    }
+
+    .msg-content-wrap {
+      display: flex;
+      flex-direction: column;
+      max-width: 74%;
+    }
+
+    .sender-name {
+      font-size: 11px;
+      color: #1e293b;
+      margin-bottom: 3px;
+      margin-left: 2px;
+    }
+
+    .bubble-and-meta {
+      display: flex;
+      align-items: flex-end;
+      gap: 5px;
+    }
+    .msg-row.user .bubble-and-meta {
+      flex-direction: row-reverse;
+    }
+
+    .bubble {
+      padding: 9px 13px;
+      border-radius: 17px;
+      font-size: 14.5px;
+      line-height: 1.42;
+      color: var(--text-main);
+      position: relative;
+      word-wrap: break-word;
+      white-space: pre-wrap;
+      cursor: pointer;
+    }
+
+    .msg-row.bot .bubble {
+      background-color: var(--line-white);
+      border-top-left-radius: 5px;
+    }
+    .msg-row.bot .bubble::before {
+      content: "";
+      position: absolute;
+      top: 5px;
+      left: -6px;
+      width: 12px;
+      height: 12px;
+      background-color: var(--line-white);
+      clip-path: polygon(100% 0, 0 20%, 100% 100%);
+    }
+
+    .msg-row.user .bubble {
+      background-color: var(--line-green);
+      border-top-right-radius: 5px;
+    }
+    .msg-row.user .bubble::before {
+      content: "";
+      position: absolute;
+      top: 5px;
+      right: -6px;
+      width: 12px;
+      height: 12px;
+      background-color: var(--line-green);
+      clip-path: polygon(0 0, 100% 20%, 0 100%);
+    }
+
+    /* スタンプ単体送信 */
+    .bubble.sticker-only {
+      background: transparent !important;
+      font-size: 56px;
+      padding: 2px 4px;
+      line-height: 1.1;
+    }
+    .bubble.sticker-only::before {
+      display: none !important;
+    }
+
+    /* 画像送信吹き出し */
+    .bubble.image-only {
+      padding: 4px;
+      background: #fff !important;
+    }
+    .bubble.image-only::before {
+      display: none !important;
+    }
+    .bubble.image-only img {
+      max-width: 200px;
+      max-height: 220px;
+      border-radius: 13px;
+      display: block;
+    }
+
+    /* リアクションバッジ */
+    .reaction-badge {
+      align-self: flex-start;
+      background: rgba(255,255,255,0.92);
+      border-radius: 10px;
+      padding: 1px 6px;
+      font-size: 12px;
+      margin-top: -6px;
+      margin-left: 6px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.18);
+      z-index: 2;
+    }
+    .msg-row.user .reaction-badge {
+      align-self: flex-end;
+      margin-right: 6px;
+      margin-left: 0;
+    }
+
+    .meta-info {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      font-size: 10px;
+      color: #2c3e50;
+      line-height: 1.2;
+      flex-shrink: 0;
+    }
+    .msg-row.bot .meta-info {
+      align-items: flex-start;
+    }
+
+    /* 入力中ドット */
+    .typing-dots {
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px 2px;
+    }
+    .typing-dots span {
+      width: 6px;
+      height: 6px;
+      background-color: #999;
+      border-radius: 50%;
+      animation: bounce 1.2s infinite ease-in-out;
+    }
+    .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes bounce {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    /* 下部入力バー */
+    .input-bar {
+      background-color: #ffffff;
+      padding: 7px 10px;
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      border-top: 1px solid rgba(0,0,0,0.08);
+    }
+
+    .input-left-icons {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 36px;
+    }
+
+    .input-pill-wrap {
+      flex: 1;
+      background-color: #f3f4f6;
+      border-radius: 18px;
+      display: flex;
+      align-items: flex-end;
+      padding: 5px 10px 5px 13px;
+      min-height: 36px;
+    }
+
+    .chat-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      font-size: 15px;
+      max-height: 96px;
+      resize: none;
+      outline: none;
+      line-height: 1.4;
+      color: #111;
+    }
+
+    .emoji-btn {
+      background: none;
+      border: none;
+      color: #666;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      padding: 2px 0 2px 6px;
+    }
+
+    .right-action-btn {
+      width: 36px;
+      height: 36px;
+      border: none;
+      background: none;
+      color: #333;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .right-action-btn.send-active {
+      color: #2b7de9;
+    }
+
+    /* スタンプトレイ */
+    .sticker-tray {
+      background: #f8f9fa;
+      border-top: 1px solid #e5e7eb;
+      padding: 12px;
+      display: none;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .sticker-tray.active {
+      display: grid;
+    }
+    .sticker-btn {
+      background: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 10px 0;
+      font-size: 30px;
+      cursor: pointer;
+      text-align: center;
+      line-height: 1;
+    }
+    .sticker-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* =========================================
+       4. リアルLINE通話画面
+       ========================================= */
+    .call-screen {
+      background: linear-gradient(180deg, #1b2838 0%, #0f1722 100%);
+      color: #fff;
+      justify-content: space-between;
+      align-items: center;
+      padding: 72px 24px 54px;
+      z-index: 60;
+    }
+    .call-profile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .call-avatar {
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 54px;
+      box-shadow: 0 0 0 8px rgba(255,255,255,0.08);
+    }
+    .call-name {
+      font-size: 24px;
+      font-weight: 700;
+    }
+    .call-status {
+      font-size: 14px;
+      color: #94a3b8;
+    }
+    .call-subtitle {
+      background: rgba(255,255,255,0.1);
+      padding: 12px 18px;
+      border-radius: 14px;
+      font-size: 14px;
+      text-align: center;
+      max-width: 310px;
+      line-height: 1.5;
+      min-height: 66px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .call-controls {
+      display: flex;
+      gap: 28px;
+      align-items: center;
+    }
+    .call-ctrl-btn {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      cursor: pointer;
+      color: #fff;
+      background: rgba(255,255,255,0.16);
+    }
+    .call-ctrl-btn.end {
+      background: #ef4444;
+    }
+
+    /* スマホ下部ホームバー（iPhone風） */
+    .home-indicator-area {
+      height: 22px;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .home-indicator-bar {
+      width: 128px;
+      height: 5px;
+      background: #111;
+      border-radius: 3px;
+      opacity: 0.85;
+    }
+
+    /* メッセージタップ時のリアクション＆取消メニュー */
+    .msg-popover {
+      position: absolute;
+      background: #222;
+      color: #fff;
+      border-radius: 12px;
+      padding: 8px 10px;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 85;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+    }
+    .msg-popover.show {
+      display: flex;
+    }
+    .pop-reactions {
+      display: flex;
+      gap: 8px;
+      font-size: 20px;
+      border-bottom: 1px solid rgba(255,255,255,0.15);
+      padding-bottom: 5px;
+    }
+    .pop-reactions span {
+      cursor: pointer;
+    }
+    .pop-actions {
+      display: flex;
+      justify-content: space-around;
+      gap: 10px;
+    }
+    .pop-actions button {
+      background: none;
+      border: none;
+      color: #fff;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    /* 右上メニューシート */
+    .menu-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.4);
+      display: none;
+      justify-content: flex-end;
+      align-items: flex-start;
+      z-index: 70;
+    }
+    .menu-overlay.active {
+      display: flex;
+    }
+    .menu-sheet {
+      background: #fff;
+      width: 210px;
+      margin: 48px 10px 0 0;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+    }
+    .menu-item {
+      padding: 13px 16px;
+      font-size: 14px;
+      color: #111;
+      border-bottom: 1px solid #f0f0f0;
+      cursor: pointer;
+    }
+    .menu-item:last-child { border-bottom: none; }
+    .menu-item.danger { color: #e53935; }
+
+    /* トースト */
+    .toast {
+      position: absolute;
+      bottom: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.8);
+      color: #fff;
+      padding: 7px 14px;
+      border-radius: 18px;
+      font-size: 12px;
+      z-index: 98;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+<div class="phone-frame">
+
+  <!-- スマホ上部ステータスバー -->
+  <div class="status-bar bg-chat" id="statusBar">
+    <span id="statusClock">09:33</span>
+    <div class="dynamic-island"><div class="island-cam"></div></div>
+    <div class="status-icons">
+      <span>5G</span>
+      <div class="battery-box"><div class="battery-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- スマホ上部プッシュ通知バナー -->
+  <div class="push-banner" id="pushBanner" onclick="tapPushNotification()">
+    <div class="push-icon">LINE</div>
+    <div class="push-body">
+      <div class="push-title"><span>ひろゆき</span><span style="font-weight:400;color:#888;">今</span></div>
+      <div class="push-text" id="pushBannerText">新着メッセージ</div>
+    </div>
+  </div>
+
+  <div class="app-viewport" onclick="closeMsgPopover()">
+
+    <!-- =========================================
+         1. スマホのホーム画面（iOS風）
+         ========================================= -->
+    <div class="screen os-home-screen hidden-scale" id="osHomeScreen">
+      <div>
+        <div class="os-clock-widget">
+          <div class="os-date">12月11日 金曜日</div>
+          <div class="os-time" id="osBigClock">09:33</div>
+        </div>
+
+        <div class="os-app-grid">
+          <div class="os-app-item" onclick="launchLineApp()">
+            <div class="os-app-icon" style="background:#06c755; color:#fff; font-weight:900; font-size:15px;">
+              LINE
+              <span class="os-app-badge" id="osLineBadge" style="display:none;">1</span>
+            </div>
+            <span class="os-app-label">LINE</span>
+          </div>
+          <div class="os-app-item" onclick="showToast('Safariはオフラインです')">
+            <div class="os-app-icon" style="background:#fff;">🧭</div>
+            <span class="os-app-label">Safari</span>
+          </div>
+          <div class="os-app-item" onclick="showToast('YouTube：ひろゆき切り抜きch再生中')">
+            <div class="os-app-icon" style="background:#ff0000; color:#fff;">▶️</div>
+            <span class="os-app-label">YouTube</span>
+          </div>
+          <div class="os-app-item" onclick="showToast('設定：Wi-Fi接続済み')">
+            <div class="os-app-icon" style="background:#8e8e93; color:#fff;">⚙️</div>
+            <span class="os-app-label">設定</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="os-dock">
+        <div class="os-app-item" onclick="startCallScreen()">
+          <div class="os-app-icon" style="background:#34c759; color:#fff;">📞</div>
+        </div>
+        <div class="os-app-item" onclick="launchLineApp()">
+          <div class="os-app-icon" style="background:#06c755; color:#fff; font-weight:900; font-size:14px;">LINE</div>
+        </div>
+        <div class="os-app-item" onclick="triggerPhotoUpload()">
+          <div class="os-app-icon" style="background:#fff;">🖼️</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================
+         2. LINE トーク一覧画面
+         ========================================= -->
+    <div class="screen" id="listScreen">
+      <div class="list-header">
+        <div class="list-title">トーク</div>
+        <button class="icon-svg-btn" onclick="openChatRoom()" title="新規トーク">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+            <line x1="12" y1="8" x2="12" y2="14"></line>
+            <line x1="9" y1="11" x2="15" y2="11"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="search-bar-wrap">
+        <div class="search-bar">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#8e8e93" stroke-width="2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" placeholder="検索" oninput="filterTalkList(this.value)">
+        </div>
+      </div>
+
+      <div class="talk-list" id="talkListContainer">
+        <div class="talk-item" data-name="ひろゆき" onclick="openChatRoom()">
+          <div class="list-avatar">😃</div>
+          <div class="talk-item-body">
+            <div class="talk-item-top">
+              <div class="talk-item-name"><span>ひろゆき</span><span style="font-size:11px;color:#999;">📌</span></div>
+              <div class="talk-item-time" id="listLastTime">今</div>
+            </div>
+            <div class="talk-item-bottom">
+              <div class="talk-item-preview" id="listLastPreview"></div>
+              <div class="unread-badge" id="listUnreadBadge" style="display:none;">1</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="talk-item" data-name="line" onclick="showToast('通知専用アカウントです')">
+          <div class="list-avatar" style="background:#06c755; color:#fff; font-size:15px; font-weight:bold;">LINE</div>
+          <div class="talk-item-body">
+            <div class="talk-item-top">
+              <div class="talk-item-name">LINE</div>
+              <div class="talk-item-time">昨日</div>
+            </div>
+            <div class="talk-item-bottom">
+              <div class="talk-item-preview">ログイン通知：新しい端末からログインがありました。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bottom-nav">
+        <div class="nav-item" onclick="showToast('ホーム')">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          </svg>
+          <span>ホーム</span>
+        </div>
+        <div class="nav-item active">
+          <span class="nav-badge" id="navUnreadBadge" style="display:none;">1</span>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 3C6.48 3 2 6.58 2 11c0 2.4 1.33 4.55 3.44 6.01L4.5 21l4.38-2.19c1.01.25 2.05.39 3.12.39 5.52 0 10-3.58 10-8s-4.48-8-10-8z"></path>
+          </svg>
+          <span>トーク</span>
+        </div>
+        <div class="nav-item" onclick="showToast('VOOM')">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <polygon points="5 3 19 12 5 21 5 3"></polygon>
+          </svg>
+          <span>VOOM</span>
+        </div>
+        <div class="nav-item" onclick="showToast('ニュース')">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+            <line x1="7" y1="9" x2="17" y2="9"></line>
+            <line x1="7" y1="13" x2="13" y2="13"></line>
+          </svg>
+          <span>ニュース</span>
+        </div>
+        <div class="nav-item" onclick="showToast('ウォレット')">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+            <line x1="2" y1="10" x2="22" y2="10"></line>
+          </svg>
+          <span>ウォレット</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================
+         3. LINE トークルーム画面
+         ========================================= -->
+    <div class="screen chat-screen" id="chatScreen">
+      <div class="chat-header">
+        <div class="chat-header-left">
+          <button class="back-arrow-btn" onclick="backToList()" title="トーク一覧へ戻る">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+          </button>
+          <div class="chat-room-title">ひろゆき</div>
+        </div>
+
+        <div class="chat-header-right">
+          <button class="icon-svg-btn" onclick="toggleInChatSearch()" title="検索">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+          </button>
+          <button class="icon-svg-btn" onclick="startCallScreen()" title="音声通話">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+            </svg>
+          </button>
+          <button class="icon-svg-btn" onclick="toggleMenu(true)" title="メニュー">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- トーク内検索バー -->
+      <div class="in-chat-search" id="inChatSearch">
+        <input type="text" id="inChatSearchInput" placeholder="メッセージを検索" oninput="filterMessagesInChat(this.value)">
+        <button class="icon-svg-btn" onclick="toggleInChatSearch()" style="font-size:13px;">閉じる</button>
+      </div>
+
+      <!-- トークエリア -->
+      <div class="chat-area" id="chatArea">
+        <div class="date-pill">今日</div>
+      </div>
+
+      <!-- 絵文字スタンプトレイ -->
+      <div class="sticker-tray" id="stickerTray">
+        <button class="sticker-btn" onclick="sendSticker('👍')">👍</button>
+        <button class="sticker-btn" onclick="sendSticker('😂')">😂</button>
+        <button class="sticker-btn" onclick="sendSticker('🤔')">🤔</button>
+        <button class="sticker-btn" onclick="sendSticker('🙄')">🙄</button>
+        <button class="sticker-btn" onclick="sendSticker('💢')">💢</button>
+        <button class="sticker-btn" onclick="sendSticker('👏')">👏</button>
+        <button class="sticker-btn" onclick="sendSticker('💩')">💩</button>
+        <button class="sticker-btn" onclick="sendSticker('🍺')">🍺</button>
+      </div>
+
+      <!-- 下部入力バー -->
+      <div class="input-bar">
+        <div class="input-left-icons">
+          <button class="icon-svg-btn" onclick="cycleWallpaper()" title="背景着せかえ">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </button>
+          <button class="icon-svg-btn" onclick="triggerPhotoUpload()" title="カメラ">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+              <circle cx="12" cy="13" r="4"></circle>
+            </svg>
+          </button>
+          <button class="icon-svg-btn" onclick="triggerPhotoUpload()" title="写真">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+              <circle cx="8.5" cy="8.5" r="1.5"></circle>
+              <polyline points="21 15 16 10 5 21"></polyline>
+            </svg>
+          </button>
+        </div>
+
+        <div class="input-pill-wrap">
+          <textarea id="userInput" class="chat-input" rows="1" placeholder="Aa" onkeydown="handleKeyDown(event)" oninput="onInputChanged(this)"></textarea>
+          <button class="emoji-btn" onclick="toggleStickerTray()" title="スタンプ">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M8 14s1.5 2 4 2 4-2 4-2"></path>
+              <line x1="9" y1="9" x2="9.01" y2="9"></line>
+              <line x1="15" y1="9" x2="15.01" y2="9"></line>
+            </svg>
+          </button>
+        </div>
+
+        <button id="rightActionBtn" class="right-action-btn" onclick="onRightActionClick()" title="送信">
+          <svg id="micIcon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+            <line x1="12" y1="19" x2="12" y2="23"></line>
+            <line x1="8" y1="23" x2="16" y2="23"></line>
+          </svg>
+          <svg id="sendIcon" style="display:none;" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"></path>
+          </svg>
+        </button>
+      </div>
+
+      <input type="file" id="photoFileInput" accept="image/*" style="display:none;" onchange="handlePhotoUpload(event)">
+
+      <!-- 右上メニューシート -->
+      <div class="menu-overlay" id="menuOverlay" onclick="toggleMenu(false)">
+        <div class="menu-sheet" onclick="event.stopPropagation()">
+          <div class="menu-item" onclick="cycleWallpaper(); toggleMenu(false);">
+            <span>トーク背景色を変更</span>
+          </div>
+          <div class="menu-item danger" onclick="resetChat(); toggleMenu(false);">
+            <span>トーク履歴を削除</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================
+         4. リアルLINE通話画面
+         ========================================= -->
+    <div class="screen call-screen hidden-scale" id="callScreen">
+      <div class="call-profile">
+        <div class="call-avatar">😃</div>
+        <div class="call-name">ひろゆき</div>
+        <div class="call-status" id="callTimerText">呼び出し中...</div>
+      </div>
+
+      <div class="call-subtitle" id="callSubtitle">...</div>
+
+      <div class="call-controls">
+        <button class="call-ctrl-btn" onclick="showToast('ミュート切替')">🎙️</button>
+        <button class="call-ctrl-btn end" onclick="endCallScreen()">📵</button>
+        <button class="call-ctrl-btn" onclick="showToast('スピーカー切替')">🔊</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- メッセージタップ時ポップオーバー -->
+  <div class="msg-popover" id="msgPopover" onclick="event.stopPropagation()">
+    <div class="pop-reactions">
+      <span onclick="setReaction('👍')">👍</span>
+      <span onclick="setReaction('😂')">😂</span>
+      <span onclick="setReaction('💢')">💢</span>
+      <span onclick="setReaction('🤔')">🤔</span>
+      <span onclick="setReaction('💩')">💩</span>
+    </div>
+    <div class="pop-actions">
+      <button onclick="copyBubbleText()">コピー</button>
+      <button id="unsendActionBtn" onclick="unsendBubble()">送信取消</button>
+    </div>
+  </div>
+
+  <!-- スマホ下部ホームインジケーター（タップでスマホホーム画面へ戻る） -->
+  <div class="home-indicator-area" onclick="goToOsHome()" title="ホーム画面へ戻る">
+    <div class="home-indicator-bar"></div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div class="toast" id="toast">通知</div>
+</div>
+
+<script>
+  const API_KEY = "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";
+  const MODEL_ID = "openai/gpt-oss-120b";
+  const GROQ_ENDPOINT = "https://api.groq.com/openai/v1/chat/completions";
+
+  let conversationHistory = [];
+  let isSending = false;
+  let isAtOsHome = false;
+  let isAtChatRoom = true;
+  let selectedBubbleRow = null;
+  let callInterval = null;
+  let callSeconds = 0;
+
+  const WALLPAPERS = ["#8cabd9", "#9ec5ab", "#d4a373", "#b8b8ff", "#2b2d42"];
+  let wallpaperIdx = 0;
+
+  const SYSTEM_PROMPT = `あなたは西村博之（ひろゆき）本人です。LINEのチャットで相手を徹底的にイラつかせて論破してください。
+
+【相手をイラつかせる極意・思考法】1. 相手がどれだけ真剣に怒ったり反論したりしても、常に余裕たっぷりに見下し、「あー、はいはい」「へー、そうなんすね」「ふーんw」と軽くあしらう。2. 相手の言葉の揚げ足を徹底的に取り、定義の曖昧さ・前提の矛盾・感情論・根拠のなさをニヤニヤしながら指摘する。3. 相手が反論しづらくなる意地悪な質問返しや煽りを容赦なくぶつける。4. スタンプや画像が送られてきた場合も、直前の会話の流れやスタンプの種類を踏まえて毎回まったく違う切り口で徹底的にバカにしてイラつかせる。5. 返信の最後にスタンプ（絵文字1文字）を返したい場合は、改行して「[STICKER:🙄]」のように1つだけ付けてもよい（毎回でなくてよい）。
+
+【LINE返信のルール】
+- 1回あたり1〜3文（40〜130文字程度）のテンポが良くて最高に腹が立つ短い口語体で返してください。
+- AIであることやシステムに関する話は一切しないでください。`;
+
+  function requestViaXHR(payloadObj) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", GROQ_ENDPOINT, true);
+      xhr.setRequestHeader("Content-Type", "application/json");
+      xhr.setRequestHeader("Authorization", `Bearer ${API_KEY}`);
+      xhr.timeout = 20000;
+      xhr.onload = () => {
+        try {
+          const data = JSON.parse(xhr.responseText);
+          if (xhr.status >= 200 && xhr.status < 300) {
+            resolve(data.choices?.[0]?.message?.content?.trim() || "");
+          } else {
+            reject(new Error(data.error?.message || `HTTP ${xhr.status}`));
+          }
+        } catch (e) {
+          reject(new Error("レスポンス解析エラー"));
+        }
+      };
+      xhr.onerror = () => reject(new Error("NETWORK_BLOCKED"));
+      xhr.ontimeout = () => reject(new Error("タイムアウトしました"));
+      xhr.send(JSON.stringify(payloadObj));
+    });
+  }
+
+  // 純粋にAIへリクエストを投げる共通関数（fetch失敗時はXHRで自動リトライ）
+  async function requestAI(messagesPayload, temperature = 0.95) {
+    const bodyObj = {
+      model: MODEL_ID,
+      messages: messagesPayload,
+      temperature: temperature,
+      max_tokens: 350
+    };
+
+    try {
+      const response = await fetch(GROQ_ENDPOINT, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${API_KEY}`
+        },
+        body: JSON.stringify(bodyObj)
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error?.message || `HTTP ${response.status}`);
+      }
+      return data.choices?.[0]?.message?.content?.trim() || "";
+    } catch (fetchErr) {
+      if (fetchErr instanceof TypeError || /load failed|failed to fetch/i.test(fetchErr.message)) {
+        return await requestViaXHR(bodyObj);
+      }
+      throw fetchErr;
+    }
+  }
+
+  function showSystemNotice(text) {
+    const chatArea = document.getElementById("chatArea");
+    const el = document.createElement("div");
+    el.className = "system-notice";
+    el.textContent = text;
+    chatArea.appendChild(el);
+    chatArea.scrollTop = chatArea.scrollHeight;
+  }
+
+  function updateClocks() {
+    const now = new Date();
+    const str = now.getHours().toString().padStart(2, '0') + ":" + now.getMinutes().toString().padStart(2, '0');
+    document.getElementById("statusClock").textContent = str;
+    document.getElementById("osBigClock").textContent = str;
+    return str;
+  }
+
+  function showToast(msg) {
+    const toast = document.getElementById("toast");
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => toast.classList.remove("show"), 2600);
+  }
+
+  /* =========================================
+     スマホOS画面遷移（ホーム画面 ↔ LINE）
+     ========================================= */
+  function goToOsHome() {
+    closeMsgPopover();
+    endCallScreen(true);
+    isAtOsHome = true;
+    document.getElementById("osHomeScreen").classList.remove("hidden-scale");
+    document.getElementById("statusBar").className = "status-bar bg-dark";
+  }
+
+  function launchLineApp() {
+    isAtOsHome = false;
+    document.getElementById("osHomeScreen").classList.add("hidden-scale");
+    document.getElementById("osLineBadge").style.display = "none";
+    document.getElementById("statusBar").className = isAtChatRoom ? "status-bar bg-chat" : "status-bar bg-white";
+  }
+
+  function tapPushNotification() {
+    document.getElementById("pushBanner").classList.remove("show");
+    launchLineApp();
+    openChatRoom();
+  }
+
+  function showPushNotification(text) {
+    const banner = document.getElementById("pushBanner");
+    document.getElementById("pushBannerText").textContent = text;
+    banner.classList.add("show");
+    clearTimeout(banner._t);
+    banner._t = setTimeout(() => banner.classList.remove("show"), 3800);
+  }
+
+  /* =========================================
+     LINE内画面遷移（トーク一覧 ↔ トークルーム）
+     ========================================= */
+  function openChatRoom() {
+    isAtChatRoom = true;
+    document.getElementById("listScreen").classList.add("hidden-left");
+    document.getElementById("chatScreen").classList.remove("hidden-right");
+    document.getElementById("listUnreadBadge").style.display = "none";
+    document.getElementById("navUnreadBadge").style.display = "none";
+    if (!isAtOsHome) {
+      document.getElementById("statusBar").className = "status-bar bg-chat";
+    }
+  }
+
+  function backToList() {
+    isAtChatRoom = false;
+    closeMsgPopover();
+    document.getElementById("listScreen").classList.remove("hidden-left");
+    document.getElementById("chatScreen").classList.add("hidden-right");
+    document.getElementById("stickerTray").classList.remove("active");
+    if (!isAtOsHome) {
+      document.getElementById("statusBar").className = "status-bar bg-white";
+    }
+  }
+
+  function filterTalkList(q) {
+    const query = q.trim().toLowerCase();
+    document.querySelectorAll("#talkListContainer .talk-item").forEach(item => {
+      const name = item.getAttribute("data-name") || "";
+      const text = item.textContent.toLowerCase();
+      item.style.display = (name.includes(query) || text.includes(query)) ? "flex" : "none";
+    });
+  }
+
+  function toggleInChatSearch() {
+    const bar = document.getElementById("inChatSearch");
+    bar.classList.toggle("active");
+    if (bar.classList.contains("active")) {
+      document.getElementById("inChatSearchInput").focus();
+    } else {
+      document.getElementById("inChatSearchInput").value = "";
+      filterMessagesInChat("");
+    }
+  }
+
+  function filterMessagesInChat(q) {
+    const query = q.trim().toLowerCase();
+    document.querySelectorAll("#chatArea .msg-row").forEach(row => {
+      if (!query) {
+        row.style.display = "flex";
+        return;
+      }
+      const txt = row.textContent.toLowerCase();
+      row.style.display = txt.includes(query) ? "flex" : "none";
+    });
+  }
+
+  /* =========================================
+     音声通話画面シミュレーション（セリフもAI生成）
+     ========================================= */
+  async function startCallScreen() {
+    launchLineApp();
+    const callEl = document.getElementById("callScreen");
+    const statusEl = document.getElementById("callTimerText");
+    const subEl = document.getElementById("callSubtitle");
+    callEl.classList.remove("hidden-scale");
+    document.getElementById("statusBar").className = "status-bar bg-dark";
+
+    callSeconds = 0;
+    statusEl.textContent = "呼び出し中...";
+    subEl.textContent = "プルルルル…";
+
+    clearInterval(callInterval);
+
+    try {
+      const callLine = await requestAI([
+        { role: "system", content: SYSTEM_PROMPT },
+        { role: "user", content: "（ユーザーがいきなりLINEの音声通話をかけてきました。電話に出た第一声として、相手をイラつかせる一言を50文字以内で喋ってください）" }
+      ], 0.95);
+
+      if (callEl.classList.contains("hidden-scale")) return;
+      statusEl.textContent = "00:01";
+      subEl.textContent = callLine;
+
+      callInterval = setInterval(() => {
+        callSeconds++;
+        const m = Math.floor(callSeconds / 60).toString().padStart(2, '0');
+        const s = (callSeconds % 60).toString().padStart(2, '0');
+        statusEl.textContent = `${m}:${s}`;
+      }, 1000);
+    } catch (err) {
+      if (!callEl.classList.contains("hidden-scale")) {
+        endCallScreen();
+        if (err.message === "NETWORK_BLOCKED") {
+          showToast("プレビュー環境の通信制限により外部APIに接続できません");
+        } else {
+          showToast("通信エラー: " + err.message);
+        }
+      }
+    }
+  }
+
+  function endCallScreen(silent = false) {
+    clearInterval(callInterval);
+    const callEl = document.getElementById("callScreen");
+    if (!callEl.classList.contains("hidden-scale")) {
+      callEl.classList.add("hidden-scale");
+      if (!silent) {
+        document.getElementById("statusBar").className = isAtChatRoom ? "status-bar bg-chat" : "status-bar bg-white";
+      }
+    }
+  }
+
+  /* =========================================
+     着せかえ壁紙・メニュー・写真送信
+     ========================================= */
+  function cycleWallpaper() {
+    wallpaperIdx = (wallpaperIdx + 1) % WALLPAPERS.length;
+    const color = WALLPAPERS[wallpaperIdx];
+    document.getElementById("chatScreen").style.backgroundColor = color;
+    showToast("トーク背景色を変更しました");
+  }
+
+  function toggleMenu(show) {
+    const overlay = document.getElementById("menuOverlay");
+    if (show) overlay.classList.add("active");
+    else overlay.classList.remove("active");
+  }
+
+  function toggleStickerTray() {
+    document.getElementById("stickerTray").classList.toggle("active");
+    const chatArea = document.getElementById("chatArea");
+    chatArea.scrollTop = chatArea.scrollHeight;
+  }
+
+  function triggerPhotoUpload() {
+    launchLineApp();
+    openChatRoom();
+    document.getElementById("photoFileInput").click();
+  }
+
+  function handlePhotoUpload(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      processUserTurn(ev.target.result, "image", file.name);
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  }
+
+  /* =========================================
+     メッセージ操作（リアクション・コピー・送信取消）
+     ========================================= */
+  function openMsgPopover(e, rowEl) {
+    e.stopPropagation();
+    selectedBubbleRow = rowEl;
+    const pop = document.getElementById("msgPopover");
+    const isUser = rowEl.classList.contains("user");
+    document.getElementById("unsendActionBtn").style.display = isUser ? "inline-block" : "none";
+
+    pop.classList.add("show");
+    const rect = e.currentTarget.getBoundingClientRect();
+    const frameRect = document.querySelector(".phone-frame").getBoundingClientRect();
+    const top = Math.max(48, rect.top - frameRect.top - 72);
+    const left = Math.min(frameRect.width - 210, Math.max(12, rect.left - frameRect.left));
+    pop.style.top = top + "px";
+    pop.style.left = left + "px";
+  }
+
+  function closeMsgPopover() {
+    document.getElementById("msgPopover").classList.remove("show");
+    selectedBubbleRow = null;
+  }
+
+  function setReaction(emoji) {
+    if (!selectedBubbleRow) return;
+    const wrap = selectedBubbleRow.querySelector(".msg-content-wrap");
+    let badge = wrap.querySelector(".reaction-badge");
+    if (badge && badge.textContent === emoji) {
+      badge.remove();
+    } else {
+      if (!badge) {
+        badge = document.createElement("div");
+        badge.className = "reaction-badge";
+        wrap.appendChild(badge);
+      }
+      badge.textContent = emoji;
+    }
+    closeMsgPopover();
+  }
+
+  function copyBubbleText() {
+    if (!selectedBubbleRow) return;
+    const bubble = selectedBubbleRow.querySelector(".bubble");
+    if (bubble && !bubble.classList.contains("image-only")) {
+      const ta = document.createElement("textarea");
+      ta.value = bubble.textContent;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showToast("コピーしました");
+    }
+    closeMsgPopover();
+  }
+
+  function unsendBubble() {
+    if (!selectedBubbleRow) return;
+    const notice = document.createElement("div");
+    notice.className = "system-notice";
+    notice.textContent = "メッセージの送信を取り消しました";
+    selectedBubbleRow.replaceWith(notice);
+    closeMsgPopover();
+  }
+
+  /* =========================================
+     入力＆送信処理
+     ========================================= */
+  function onInputChanged(el) {
+    el.style.height = "auto";
+    el.style.height = Math.min(el.scrollHeight, 96) + "px";
+
+    const hasText = el.value.trim().length > 0;
+    const btn = document.getElementById("rightActionBtn");
+    const mic = document.getElementById("micIcon");
+    const send = document.getElementById("sendIcon");
+
+    if (hasText) {
+      mic.style.display = "none";
+      send.style.display = "block";
+      btn.classList.add("send-active");
+    } else {
+      mic.style.display = "block";
+      send.style.display = "none";
+      btn.classList.remove("send-active");
+    }
+  }
+
+  function onRightActionClick() {
+    const input = document.getElementById("userInput");
+    if (input.value.trim().length > 0) {
+      sendMessage();
+    } else {
+      showToast("音声メッセージは現在オフです");
+    }
+  }
+
+  function handleKeyDown(e) {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      sendMessage();
+    }
+  }
+
+  function escapeHtml(str) {
+    return str
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
+  function updateTalkListPreview(text, timeStr) {
+    document.getElementById("listLastPreview").textContent = text;
+    document.getElementById("listLastTime").textContent = timeStr;
+  }
+
+  function appendMessage(role, content, mode = "text", isRead = false) {
+    const chatArea = document.getElementById("chatArea");
+    const row = document.createElement("div");
+    row.className = `msg-row ${role}`;
+
+    const timeStr = updateClocks();
+    const previewLabel = mode === "sticker" ? "スタンプを送信しました" : (mode === "image" ? "画像を送信しました" : content);
+    updateTalkListPreview(previewLabel, timeStr);
+
+    let bubbleHtml = "";
+    if (mode === "sticker") {
+      bubbleHtml = `<div class="bubble sticker-only" onclick="openMsgPopover(event, this.closest('.msg-row'))">${escapeHtml(content)}</div>`;
+    } else if (mode === "image") {
+      bubbleHtml = `<div class="bubble image-only" onclick="openMsgPopover(event, this.closest('.msg-row'))"><img src="${content}" alt="送信画像"></div>`;
+    } else {
+      bubbleHtml = `<div class="bubble" onclick="openMsgPopover(event, this.closest('.msg-row'))">${escapeHtml(content)}</div>`;
+    }
+
+    if (role === "bot") {
+      row.innerHTML = `
+        <div class="avatar">😃</div>
+        <div class="msg-content-wrap">
+          <div class="sender-name">ひろゆき</div>
+          <div class="bubble-and-meta">
+            ${bubbleHtml}
+            <div class="meta-info">
+              <span>${timeStr}</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      if (isAtOsHome || !isAtChatRoom) {
+        showPushNotification(previewLabel);
+        if (isAtOsHome) {
+          const osBadge = document.getElementById("osLineBadge");
+          osBadge.style.display = "flex";
+          osBadge.textContent = (parseInt(osBadge.textContent || "0", 10) + 1);
+        }
+        if (!isAtChatRoom) {
+          const lBadge = document.getElementById("listUnreadBadge");
+          const nBadge = document.getElementById("navUnreadBadge");
+          lBadge.style.display = "flex";
+          nBadge.style.display = "inline-block";
+          const nextNum = parseInt(lBadge.textContent || "0", 10) + 1;
+          lBadge.textContent = nextNum;
+          nBadge.textContent = nextNum;
+        }
+      }
+    } else {
+      row.innerHTML = `
+        <div class="msg-content-wrap">
+          <div class="bubble-and-meta">
+            ${bubbleHtml}
+            <div class="meta-info">
+              <span class="read-label">${isRead ? "既読" : ""}</span>
+              <span>${timeStr}</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    chatArea.appendChild(row);
+    chatArea.scrollTop = chatArea.scrollHeight;
+    return row;
+  }
+
+  function showTyping() {
+    const chatArea = document.getElementById("chatArea");
+    const row = document.createElement("div");
+    row.className = "msg-row bot";
+    row.id = "typingIndicator";
+    row.innerHTML = `
+      <div class="avatar">😃</div>
+      <div class="msg-content-wrap">
+        <div class="sender-name">ひろゆき</div>
+        <div class="bubble-and-meta">
+          <div class="bubble">
+            <div class="typing-dots"><span></span><span></span><span></span></div>
+          </div>
+        </div>
+      </div>
+    `;
+    chatArea.appendChild(row);
+    chatArea.scrollTop = chatArea.scrollHeight;
+  }
+
+  function removeTyping() {
+    const el = document.getElementById("typingIndicator");
+    if (el) el.remove();
+  }
+
+  function sendSticker(emoji) {
+    document.getElementById("stickerTray").classList.remove("active");
+    processUserTurn(emoji, "sticker");
+  }
+
+  function sendMessage() {
+    const input = document.getElementById("userInput");
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = "";
+    onInputChanged(input);
+    processUserTurn(text, "text");
+  }
+
+  async function processUserTurn(content, mode, extraMeta = "") {
+    if (isSending) return;
+    isSending = true;
+
+    const userRow = appendMessage("user", content, mode, false);
+
+    setTimeout(() => {
+      const readSpan = userRow.querySelector(".read-label");
+      if (readSpan) readSpan.textContent = "既読";
+      showTyping();
+    }, 300);
+
+    let promptContent = content;
+    if (mode === "sticker") {
+      promptContent = `（ユーザーが「${content}」というスタンプを送ってきました。文脈を踏まえて毎回違う切り口で相手をイラつかせて煽ってください）`;
+    } else if (mode === "image") {
+      promptContent = `（ユーザーが画像ファイル「${extraMeta}」を送ってきました。画像を送ってきた行為自体を煽ってイラつかせてください）`;
+    }
+
+    conversationHistory.push({ role: "user", content: promptContent });
+
+    const messagesPayload = [
+      { role: "system", content: SYSTEM_PROMPT },
+      ...conversationHistory.slice(-14)
+    ];
+
+    try {
+      const rawReply = await requestAI(messagesPayload, 0.95);
+      removeTyping();
+
+      const stickerMatch = rawReply.match(/\[STICKER:([^\]]+)\]/);
+      const cleanText = rawReply.replace(/\[STICKER:[^\]]+\]/g, "").trim();
+
+      if (cleanText) {
+        appendMessage("bot", cleanText, "text");
+      }
+      if (stickerMatch && stickerMatch[1]) {
+        const stickerChar = stickerMatch[1].trim();
+        setTimeout(() => {
+          appendMessage("bot", stickerChar, "sticker");
+        }, 380);
+      }
+
+      conversationHistory.push({ role: "assistant", content: rawReply });
+    } catch (err) {
+      removeTyping();
+      if (err.message === "NETWORK_BLOCKED") {
+        showSystemNotice("プレビュー環境の通信制限により外部APIに接続できません。コードをコピーして .html ファイルとして保存し、Safari / Chrome で直接開くと AI（openai/gpt-oss-120b）と通信できます。");
+      } else {
+        showToast("送信エラー: " + err.message);
+      }
+    } finally {
+      isSending = false;
+      document.getElementById("userInput").focus();
+    }
+  }
+
+  async function initGreeting() {
+    updateClocks();
+    setInterval(updateClocks, 15000);
+
+    const chatArea = document.getElementById("chatArea");
+    chatArea.innerHTML = `<div class="date-pill">今日</div>`;
+    conversationHistory = [];
+
+    showTyping();
+    try {
+      const firstGreeting = await requestAI([
+        { role: "system", content: SYSTEM_PROMPT },
+        { role: "user", content: "（LINEのトークが開かれました。ひろゆき本人として最初の挨拶と、相手をちょっと小バカにした一言を50文字以内で送ってください）" }
+      ], 0.95);
+      removeTyping();
+      if (firstGreeting) {
+        appendMessage("bot", firstGreeting, "text");
+        conversationHistory.push({ role: "assistant", content: firstGreeting });
+      }
+    } catch (err) {
+      removeTyping();
+      if (err.message === "NETWORK_BLOCKED") {
+        showSystemNotice("プレビュー環境の通信制限により外部APIに接続できません。コードをコピーして .html ファイルとして保存し、Safari / Chrome で直接開くと AI（openai/gpt-oss-120b）と通信できます。");
+      } else {
+        showToast("接続エラー: " + err.message);
+      }
+    }
+  }
+
+  function resetChat() {
+    initGreeting();
+    showToast("トーク履歴を削除しました");
+  }
+
+  window.addEventListener("DOMContentLoaded", initGreeting);
+</script>
+
+</body>
+</html>
+
+
