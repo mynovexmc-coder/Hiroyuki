@@ -1,440 +1,403 @@
-# ∞ π — 永遠に続く円周率（Infinite Pi）
+# 呪われた円周率スイカゲーム（π-CURSED SUIKA）
 
 <!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>∞ π — 永遠に続く円周率</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=JetBrains+Mono:wght@300;400;600&display=swap" rel="stylesheet">
+  <title>呪われた円周率スイカゲーム（π-CURSED SUIKA）</title>
   <style>
-    :root {
-      --bg-deep: #040711;
-      --glass-bg: rgba(10, 16, 32, 0.72);
-      --glass-border: rgba(255, 255, 255, 0.12);
-      --gold-accent: #f3d078;
-      --cyan-accent: #6ee7ff;
-      --text-main: #f4f7fb;
-      --text-muted: #8a99b5;
-    }
-
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
     }
-
     html, body {
       width: 100%;
-      min-height: 100%;
-      background-color: var(--bg-deep);
-      color: var(--text-main);
-      font-family: "JetBrains Mono", monospace;
-      overflow-x: hidden;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 18%, #1f0509 0%, #0b0204 58%, #020001 100%);
+      font-family: "Hiragino Mincho ProN", "Yu Mincho", "Times New Roman", serif;
+      color: #e5e5e5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
     }
 
-    /* 背景の宇宙・幾何学キャンバス */
-    #cosmosCanvas {
+    /* 背景の血霧・灰パーティクルキャンバス */
+    #ashCanvas {
       position: fixed;
       inset: 0;
       width: 100%;
       height: 100%;
-      z-index: 1;
       pointer-events: none;
+      z-index: 0;
     }
 
-    /* 上部フローティングHUD */
-    .hud-header {
+    /* 画面全体の走査線・ビネットホラーオーバーレイ */
+    .crt-vignette {
       position: fixed;
-      top: 14px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: calc(100% - 28px);
-      max-width: 820px;
-      height: 54px;
-      background: var(--glass-bg);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid var(--glass-border);
-      border-radius: 999px;
-      padding: 0 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      z-index: 100;
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+      inset: 0;
+      pointer-events: none;
+      z-index: 25;
+      background:
+        radial-gradient(circle at center, transparent 48%, rgba(0, 0, 0, 0.85) 100%),
+        repeating-linear-gradient(0deg, rgba(255, 0, 0, 0.03) 0px, rgba(0, 0, 0, 0.14) 2px, transparent 4px);
     }
 
-    .hud-brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .pi-symbol {
-      font-family: "Cormorant Garamond", serif;
-      font-size: 26px;
-      font-weight: 600;
-      color: var(--gold-accent);
-      text-shadow: 0 0 16px rgba(243, 208, 120, 0.55);
-      line-height: 1;
-    }
-
-    .digit-counter {
-      font-size: 12px;
-      color: var(--text-muted);
-      font-variant-numeric: tabular-nums;
-    }
-    .digit-counter strong {
-      color: var(--text-main);
-      font-weight: 600;
-    }
-
-    .hud-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .pill-btn {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: var(--text-main);
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-family: inherit;
-      cursor: pointer;
-      transition: all 0.25s ease;
-      white-space: nowrap;
-    }
-    .pill-btn:hover {
-      background: rgba(255, 255, 255, 0.14);
-      border-color: rgba(255, 255, 255, 0.35);
-    }
-    .pill-btn.active {
-      background: rgba(243, 208, 120, 0.18);
-      border-color: var(--gold-accent);
-      color: var(--gold-accent);
-      box-shadow: 0 0 16px rgba(243, 208, 120, 0.25);
-    }
-
-    /* メインコンテンツ領域 */
-    .main-stage {
+    .app-shell {
       position: relative;
-      z-index: 10;
-      max-width: 820px;
-      margin: 0 auto;
-      padding: 104px 18px 140px;
-    }
-
-    /* イントロセクション（3.） */
-    .hero-pi {
-      text-align: center;
-      padding: 36px 12px 34px;
-    }
-
-    .hero-caption {
-      font-family: "Cormorant Garamond", serif;
-      font-style: italic;
-      font-size: clamp(16px, 3.5vw, 21px);
-      color: var(--text-muted);
-      letter-spacing: 0.08em;
-      margin-bottom: 14px;
-    }
-
-    .three-point {
-      font-family: "Cormorant Garamond", serif;
-      font-size: clamp(76px, 18vw, 132px);
-      font-weight: 600;
-      line-height: 0.95;
-      background: linear-gradient(180deg, #ffffff 15%, #f3d078 65%, #b88928 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 0 28px rgba(243, 208, 120, 0.28));
-      display: inline-block;
-    }
-
-    /* コントロールパネル（数列探索 ＋ 指定桁ワープ） */
-    .control-grid {
-      margin: 14px auto 16px;
-      max-width: 680px;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-      gap: 10px;
-    }
-
-    .search-bar-wrap {
-      display: flex;
-      gap: 6px;
-      background: var(--glass-bg);
-      border: 1px solid var(--glass-border);
-      padding: 6px;
-      border-radius: 999px;
-      backdrop-filter: blur(10px);
-    }
-
-    .search-input {
-      flex: 1;
-      min-width: 0;
-      background: transparent;
-      border: none;
-      color: #fff;
-      padding: 6px 14px;
-      font-size: 12.5px;
-      font-family: inherit;
-      outline: none;
-    }
-    .search-input::placeholder {
-      color: #6a7996;
-    }
-
-    .search-btn {
-      background: linear-gradient(135deg, #f3d078, #d4a338);
-      color: #090d16;
-      border: none;
-      padding: 7px 15px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
-      font-family: inherit;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: transform 0.15s;
-    }
-    .search-btn.cyan {
-      background: linear-gradient(135deg, #6ee7ff, #38bdf8);
-    }
-    .search-btn:active {
-      transform: scale(0.95);
-    }
-
-    /* クイックワープ用プリセットチップ */
-    .quick-jumps {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 8px;
-      margin-bottom: 16px;
-    }
-    .jump-chip {
-      background: rgba(110, 231, 255, 0.06);
-      border: 1px solid rgba(110, 231, 255, 0.22);
-      color: var(--cyan-accent);
-      font-size: 11px;
-      padding: 4px 11px;
-      border-radius: 999px;
-      cursor: pointer;
-      font-family: inherit;
-      transition: all 0.2s;
-    }
-    .jump-chip:hover {
-      background: rgba(110, 231, 255, 0.16);
-      transform: translateY(-1px);
-    }
-
-    .search-status {
-      text-align: center;
-      font-size: 12px;
-      color: var(--cyan-accent);
-      min-height: 20px;
-      margin-bottom: 20px;
-    }
-
-    /* 無限の数字列ブロック */
-    .digits-stream {
+      z-index: 2;
+      width: 100%;
+      max-width: 520px;
+      height: 100dvh;
+      max-height: 820px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      padding: 10px 12px 12px;
+      gap: 8px;
     }
 
-    .digit-row {
+    /* 上部ホラーHUD */
+    .top-bar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding: 12px 16px;
-      background: rgba(255, 255, 255, 0.025);
-      border: 1px solid rgba(255, 255, 255, 0.06);
-      border-radius: 14px;
-      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s, border-color 0.25s, box-shadow 0.25s;
-      animation: rowFadeIn 0.55s ease forwards;
+      gap: 8px;
+      background: linear-gradient(135deg, rgba(58, 6, 12, 0.94), rgba(18, 2, 5, 0.96));
+      border: 1.5px solid #881337;
+      border-radius: 12px;
+      padding: 8px 14px;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.85), inset 0 0 18px rgba(220, 38, 38, 0.25);
+    }
+    .title-area h1 {
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: #fca5a5;
+      text-shadow: 0 0 8px rgba(220, 38, 38, 0.85);
+    }
+    .title-area .sub {
+      font-size: 10px;
+      color: #f87171;
+      opacity: 0.9;
+      letter-spacing: 0.04em;
+    }
+    .score-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .score-box {
+      background: rgba(0, 0, 0, 0.65);
+      border: 1px solid rgba(225, 29, 72, 0.55);
+      border-radius: 8px;
+      padding: 4px 9px;
+      text-align: right;
+    }
+    .score-box span {
+      display: block;
+      font-size: 9px;
+      color: #fb7185;
+      letter-spacing: 0.08em;
+    }
+    .score-box strong {
+      font-size: 15px;
+      font-variant-numeric: tabular-nums;
+      color: #fff1f2;
+    }
+    .sound-btn {
+      background: rgba(40, 5, 10, 0.85);
+      border: 1px solid rgba(244, 63, 94, 0.6);
+      color: #fecdd3;
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 11px;
+      font-family: inherit;
       cursor: pointer;
     }
-    .digit-row:hover {
-      background: rgba(255, 255, 255, 0.055);
-      border-color: rgba(243, 208, 120, 0.3);
-      transform: translateY(-2px);
-    }
-    .digit-row.playing-row {
-      background: rgba(243, 208, 120, 0.09);
-      border-color: rgba(243, 208, 120, 0.45);
-      box-shadow: 0 0 24px rgba(243, 208, 120, 0.14);
+    .sound-btn.on {
+      background: #7f1d1d;
+      border-color: #fca5a5;
+      box-shadow: 0 0 12px rgba(220, 38, 38, 0.6);
     }
 
-    @keyframes rowFadeIn {
-      from {
-        opacity: 0;
-        transform: translateY(14px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
-    .row-index {
-      font-size: 11px;
-      color: var(--text-muted);
-      min-width: 68px;
-      font-variant-numeric: tabular-nums;
-      opacity: 0.75;
-    }
-    .digit-row.playing-row .row-index {
-      color: var(--gold-accent);
-      opacity: 1;
-    }
-
-    .row-digits {
-      flex: 1;
+    /* 呪いのステータスバー（次の1桁のみ＋制限時間ゲージ＋怪異干渉） */
+    .pi-queue-bar {
       display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: clamp(6px, 2vw, 14px);
-      font-size: clamp(18px, 4.2vw, 24px);
-      font-weight: 400;
-      letter-spacing: 0.06em;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(18, 4, 8, 0.92);
+      border: 1.5px solid rgba(159, 18, 57, 0.7);
+      border-radius: 12px;
+      padding: 6px 12px;
+      gap: 10px;
     }
-
-    .d-char {
+    .pi-next-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pi-label {
+      font-size: 11px;
+      font-weight: 800;
+      color: #fda4af;
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+    }
+    .pi-digits-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pi-chip {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 1.35em;
-      height: 1.45em;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: transform 0.18s ease, text-shadow 0.18s ease, background-color 0.18s ease;
-    }
-    .d-char:hover {
-      transform: scale(1.28);
-      background: rgba(255, 255, 255, 0.09);
-    }
-    .d-char.highlight {
-      background: rgba(243, 208, 120, 0.28);
-      color: #fff;
-      box-shadow: 0 0 14px rgba(243, 208, 120, 0.65);
-      transform: scale(1.18);
-      font-weight: 600;
-    }
-    .d-char.singing {
-      background: rgba(110, 231, 255, 0.28);
-      transform: scale(1.28);
-      text-shadow: 0 0 14px currentColor;
-      font-weight: 600;
-    }
-
-    /* 数字0〜9の美しい宝石カラーパレット */
-    .c-0 { color: #94a3b8; }
-    .c-1 { color: #38bdf8; }
-    .c-2 { color: #34d399; }
-    .c-3 { color: #f3d078; }
-    .c-4 { color: #fb923c; }
-    .c-5 { color: #f472b6; }
-    .c-6 { color: #c084fc; }
-    .c-7 { color: #60a5fa; }
-    .c-8 { color: #2dd4bf; }
-    .c-9 { color: #f87171; }
-
-    /* 下部の無限生成センサー */
-    .sentinel-zone {
-      padding: 48px 0 20px;
-      text-align: center;
-      color: var(--text-muted);
-      font-size: 12px;
-      letter-spacing: 0.16em;
-    }
-
-    .pulse-ring {
-      width: 26px;
-      height: 26px;
-      margin: 0 auto 12px;
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
-      border: 1.5px solid var(--gold-accent);
-      animation: pulseExpand 2s infinite ease-out;
+      font-size: 14px;
+      font-weight: 900;
+      color: #fff;
+      border: 1.5px solid #f43f5e;
+      box-shadow: 0 0 10px rgba(225, 29, 72, 0.75);
     }
-    @keyframes pulseExpand {
-      0% { transform: scale(0.65); opacity: 0.9; }
-      100% { transform: scale(1.7); opacity: 0; }
+    .pi-mystery {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      font-size: 11px;
+      font-weight: 900;
+      color: rgba(254, 205, 211, 0.45);
+      background: rgba(136, 19, 55, 0.25);
+      border: 1px dashed rgba(244, 63, 94, 0.4);
+    }
+
+    /* 制限時間ゲージ＆怪異状態表示 */
+    .hazard-status {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+      flex: 1;
+      max-width: 195px;
+    }
+    .wind-indicator {
+      font-size: 11px;
+      font-weight: 800;
+      color: #fda4af;
+      white-space: nowrap;
+    }
+    .timer-track {
+      width: 100%;
+      height: 7px;
+      background: rgba(0, 0, 0, 0.8);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(225, 29, 72, 0.45);
+    }
+    .timer-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #450a0a, #dc2626, #fca5a5);
+      transition: width 0.05s linear;
+    }
+
+    /* メインゲーム盤面 */
+    .board-wrapper {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    canvas#gameCanvas {
+      width: 100%;
+      height: 100%;
+      border-radius: 14px;
+      background: linear-gradient(180deg, rgba(20, 4, 8, 0.85) 0%, rgba(6, 1, 3, 0.97) 100%);
+      border: 2.5px solid #9f1239;
+      box-shadow:
+        0 12px 40px rgba(0, 0, 0, 0.9),
+        inset 0 0 36px rgba(185, 28, 28, 0.25);
+      cursor: crosshair;
+      display: block;
+    }
+
+    /* 下部呪い進化ガイド */
+    .evo-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(16, 3, 7, 0.92);
+      border: 1.5px solid rgba(159, 18, 57, 0.5);
+      border-radius: 10px;
+      padding: 5px 8px;
+      gap: 3px;
+      overflow-x: auto;
+    }
+    .evo-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+      min-width: 30px;
+    }
+    .evo-dot {
+      width: 21px;
+      height: 21px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 900;
+      color: #fff;
+      border: 1px solid rgba(254, 205, 211, 0.45);
+    }
+    .evo-item span {
+      font-size: 8px;
+      color: #fda4af;
+      white-space: nowrap;
+    }
+
+    /* ゲームオーバー（呪殺）オーバーレイ */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(69, 10, 10, 0.94), rgba(5, 0, 2, 0.98));
+      backdrop-filter: blur(8px);
+      border-radius: 14px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      z-index: 15;
+    }
+    .overlay.show {
+      display: flex;
+    }
+    .overlay .eye-emblem {
+      font-size: 52px;
+      margin-bottom: 8px;
+      filter: drop-shadow(0 0 18px #dc2626);
+      animation: pulseEye 1.2s infinite alternate;
+    }
+    @keyframes pulseEye {
+      0% { transform: scale(0.95); }
+      100% { transform: scale(1.12); }
+    }
+    .overlay h2 {
+      font-size: 24px;
+      color: #f87171;
+      letter-spacing: 0.12em;
+      margin-bottom: 8px;
+      text-shadow: 0 0 14px rgba(220, 38, 38, 0.9);
+    }
+    .overlay p {
+      font-size: 13px;
+      color: #fecdd3;
+      margin-bottom: 16px;
+      line-height: 1.7;
+    }
+    .final-score {
+      font-size: 34px;
+      font-weight: 900;
+      color: #fff;
+      margin-bottom: 20px;
+      text-shadow: 0 0 12px #ef4444;
+    }
+    .restart-btn {
+      background: linear-gradient(135deg, #991b1b, #450a0a);
+      color: #fecdd3;
+      border: 1.5px solid #f43f5e;
+      border-radius: 8px;
+      padding: 12px 28px;
+      font-size: 14px;
+      font-weight: 900;
+      font-family: inherit;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      box-shadow: 0 0 22px rgba(225, 29, 72, 0.55);
+    }
+    .restart-btn:active {
+      transform: scale(0.96);
     }
   </style>
 </head>
 <body>
 
-<canvas id="cosmosCanvas"></canvas>
-<!-- 上部フローティングHUD -->
-<header class="hud-header">
-  <div class="hud-brand">
-    <span class="pi-symbol">π</span>
-    <span class="digit-counter">小数第 <strong id="totalDigitsEl">0</strong> 桁まで展開中</span>
-  </div>
-  <div class="hud-actions">
-    <button class="pill-btn" id="autoScrollBtn" onclick="toggleAutoFlow()">↓ 自動散歩</button>
-    <button class="pill-btn" id="soundBtn" onclick="toggleAmbientAudio()">♪ 音色: OFF</button>
-  </div>
-</header>
+<canvas id="ashCanvas"></canvas>
+<div class="crt-vignette"></div>
 
-<main class="main-stage">
-  <section class="hero-pi">
-    <div class="hero-caption">The Infinite Transcendental Stream</div>
-    <div class="three-point">3.</div>
-  </section>
-
-  <!-- コントロールパネル：指定桁ワープ ＆ 数列探索 -->
-  <div class="control-grid">
-    <div class="search-bar-wrap">
-      <input type="tel" class="search-input" id="jumpDigitInput" placeholder="指定桁へ一気に移動（例: 500, 2000）" maxlength="6" onkeydown="if(event.key==='Enter') jumpToDigit()">
-      <button class="search-btn cyan" onclick="jumpToDigit()">ワープ</button>
+<div class="app-shell">
+  <!-- 上部ホラースコアバー -->
+  <div class="top-bar">
+    <div class="title-area">
+      <h1>👁️ 呪われた円周率スイカ</h1>
+      <div class="sub">溢レタ瞬間、ソレガ目ヲ覚マス</div>
     </div>
-    <div class="search-bar-wrap">
-      <input type="tel" class="search-input" id="seqInput" placeholder="数列を探す（例: 1211, 777, 314）" maxlength="10" onkeydown="if(event.key==='Enter') searchSequence()">
-      <button class="search-btn" onclick="searchSequence()">探索</button>
+    <div class="score-group">
+      <div class="score-box">
+        <span>CURSE PTS</span>
+        <strong id="scoreEl">0</strong>
+      </div>
+      <div class="score-box">
+        <span>RECORD</span>
+        <strong id="bestEl">0</strong>
+      </div>
+      <button class="sound-btn" id="soundBtn" onclick="toggleSound()">🔇 怪音OFF</button>
     </div>
   </div>
 
-  <!-- ワンタップ・クイックワープ -->
-  <div class="quick-jumps">
-    <button class="jump-chip" onclick="jumpToDigit(100)">第100桁</button>
-    <button class="jump-chip" onclick="jumpToDigit(500)">第500桁</button>
-    <button class="jump-chip" onclick="jumpToDigit(762)">第762桁 (ファインマン点 999999)</button>
-    <button class="jump-chip" onclick="jumpToDigit(2000)">第2,000桁</button>
-    <button class="jump-chip" onclick="jumpToDigit(5000)">第5,000桁</button>
+  <!-- 呪いのステータスバー（次の1桁のみ＋制限時間ゲージ＋怪異干渉） -->
+  <div class="pi-queue-bar">
+    <div class="pi-next-wrap">
+      <div class="pi-label">次ノ桁</div>
+      <div class="pi-digits-strip" id="piQueueStrip"></div>
+    </div>
+    <div class="hazard-status">
+      <div class="wind-indicator" id="windText">👁️ 気配: 静寂</div>
+      <div class="timer-track">
+        <div class="timer-fill" id="timerFill"></div>
+      </div>
+    </div>
   </div>
 
-  <div class="search-status" id="searchStatus"></div>
+  <!-- ゲーム盤面 -->
+  <div class="board-wrapper">
+    <canvas id="gameCanvas"></canvas>
 
-  <!-- 無限に伸びる円周率の桁ストリーム -->
-  <div class="digits-stream" id="digitsStream"></div>
-
-  <!-- 無限スクロール検知センサー -->
-  <div class="sentinel-zone" id="sentinel">
-    <div class="pulse-ring"></div>
-    <div>SCROLL FOR INFINITY</div>
+    <div class="overlay" id="gameOverOverlay">
+      <div class="eye-emblem">👁️</div>
+      <h2>封印崩壊・侵食完了</h2>
+      <p id="reachedDigitText">円周率 小数第 0 位マデ抗ッタ…</p>
+      <div class="final-score" id="finalScoreEl">0</div>
+      <button class="restart-btn" onclick="resetGame()">🕯️ 儀式ヲヤリ直ス</button>
+    </div>
   </div>
-</main>
+
+  <!-- 呪いの変異ランクガイド -->
+  <div class="evo-bar" id="evoBar"></div>
+</div>
 
 <script>
   /* =========================================================
-     1. リアルタイム無限円周率ジェネレーター（BigInt Spigot Algorithm）
+     1. リアルタイム無限円周率ジェネレーター（BigInt Spigot法）
      ========================================================= */
   function* piDigitGenerator() {
-    let q = 1n;
-    let r = 180n;
-    let t = 60n;
-    let i = 2n;
+    let q = 1n, r = 180n, t = 60n, i = 2n;
     while (true) {
       let digit = ((i * 27n - 12n) * q + r * 5n) / (t * 5n);
       let u = i * 3n;
@@ -446,429 +409,765 @@
     }
   }
 
-  const piGen = piDigitGenerator();
-  piGen.next(); // 整数部 "3" をスキップして小数第1位から開始
+  /* =========================================================
+     2. 呪われた円周率 11段階変異オーナメント定義（激ムズ大径サイズ）
+     ========================================================= */
+  const TIERS = [
+    { level: 0, label: "0", name: "血滴",     radiusRatio: 0.056, color: "#7f1d1d", rim: "#fca5a5", icon: "🩸", score: 2 },
+    { level: 1, label: "1", name: "人歯",     radiusRatio: 0.068, color: "#57534e", rim: "#e7e5e4", icon: "🦷", score: 4 },
+    { level: 2, label: "2", name: "人骨",     radiusRatio: 0.082, color: "#44403c", rim: "#d6d3d1", icon: "🦴", score: 8 },
+    { level: 3, label: "3", name: "供養蝋燭", radiusRatio: 0.097, color: "#9a3412", rim: "#fed7aa", icon: "🕯️", score: 16 },
+    { level: 4, label: "4", name: "蜘蛛",     radiusRatio: 0.114, color: "#312e81", rim: "#c7d2fe", icon: "🕷️", score: 32 },
+    { level: 5, label: "5", name: "呪人形",   radiusRatio: 0.132, color: "#581c87", rim: "#e9d5ff", icon: "🪆", score: 64 },
+    { level: 6, label: "6", name: "頭蓋骨",   radiusRatio: 0.152, color: "#881337", rim: "#fecdd3", icon: "💀", score: 128 },
+    { level: 7, label: "7", name: "般若",     radiusRatio: 0.174, color: "#991b1b", rim: "#fecaca", icon: "👹", score: 256 },
+    { level: 8, label: "8", name: "亡霊",     radiusRatio: 0.198, color: "#1e1b4b", rim: "#a5b4fc", icon: "👻", score: 512 },
+    { level: 9, label: "9", name: "深淵の眼", radiusRatio: 0.224, color: "#be123c", rim: "#fda4af", icon: "👁️", score: 1024 },
+    { level: 10, label: "π", name: "呪スイカ", radiusRatio: 0.258, color: "#14532d", rim: "#ef4444", icon: "🍉", score: 3141 }
+  ];
 
-  let generatedDigits = [];
-  const DIGITS_PER_ROW = 10;
-  let isAutoFlow = false;
-  let autoFlowRaf = null;
+  const evoBar = document.getElementById("evoBar");
+  TIERS.forEach((t) => {
+    const div = document.createElement("div");
+    div.className = "evo-item";
+    div.innerHTML = `
+      <div class="evo-dot" style="background:${t.color}">${t.label}</div>
+      <span>${t.icon}</span>
+    `;
+    evoBar.appendChild(div);
+  });
 
   /* =========================================================
-     2. Web Audio API：上の行から下の行へと永遠に連なる連続演奏エンジン
+     3. 不協和音・心臓の鼓動・怪異音響（Web Audio API）
      ========================================================= */
   let audioCtx = null;
   let isSoundOn = false;
-  let currentPlayPos = 0; // 現在演奏中のグローバル桁位置（0 = 小数第1位）
-  let seqStepTimer = null;
+  let heartbeatInterval = null;
+  // 不気味な半音階＆減五度（トライトーン）音列
+  const EERIE_NOTES = [110.0, 116.54, 155.56, 164.81, 220.0, 233.08, 311.13, 329.63, 440.0, 466.16, 622.25];
 
-  // 数字 0〜9 に対応する美しいペンタトニック・ハープ音階
-  const SCALE_FREQS = [
-    261.63, // 0: C4
-    293.66, // 1: D4
-    329.63, // 2: E4
-    392.00, // 3: G4
-    440.00, // 4: A4
-    523.25, // 5: C5
-    587.33, // 6: D5
-    659.25, // 7: E5
-    783.99, // 8: G5
-    880.00  // 9: A5
-  ];
-
-  function ensureAudioContext() {
-    if (!audioCtx) {
-      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    }
-    if (audioCtx.state === "suspended") {
-      audioCtx.resume();
-    }
-  }
-
-  function toggleAmbientAudio() {
+  function toggleSound() {
     const btn = document.getElementById("soundBtn");
     if (!isSoundOn) {
-      ensureAudioContext();
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
       isSoundOn = true;
-      btn.textContent = "♪ 連続演奏中";
-      btn.classList.add("active");
-      startContinuousPlayback(currentPlayPos);
+      btn.textContent = "🔊 怪音ON";
+      btn.classList.add("on");
+      playCursedChime(6, false);
+      startHeartbeat();
     } else {
       isSoundOn = false;
-      btn.textContent = "♪ 音色: OFF";
-      btn.classList.remove("active");
-      stopContinuousPlayback();
+      btn.textContent = "🔇 怪音OFF";
+      btn.classList.remove("on");
+      if (heartbeatInterval) clearInterval(heartbeatInterval);
     }
   }
 
-  function stopContinuousPlayback() {
-    if (seqStepTimer) {
-      clearTimeout(seqStepTimer);
-      seqStepTimer = null;
-    }
-    document.querySelectorAll(".digit-row.playing-row").forEach(el => el.classList.remove("playing-row"));
-    document.querySelectorAll(".d-char.singing").forEach(el => el.classList.remove("singing"));
+  function startHeartbeat() {
+    if (heartbeatInterval) clearInterval(heartbeatInterval);
+    heartbeatInterval = setInterval(() => {
+      if (!isSoundOn || !audioCtx || isGameOver) return;
+      const now = audioCtx.currentTime;
+      const pulse = (offset, vol) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(52, now + offset);
+        osc.frequency.exponentialRampToValueAtTime(28, now + offset + 0.14);
+        gain.gain.setValueAtTime(vol, now + offset);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.16);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + offset);
+        osc.stop(now + offset + 0.17);
+      };
+      const panicBoost = dangerTimer > 0 ? 1.8 : 1.0;
+      pulse(0, 0.08 * panicBoost);
+      pulse(0.22, 0.05 * panicBoost);
+    }, 1150);
   }
 
-  // 指定した桁位置からスタートし、1桁ずつ奏でながら自動的に次の下の行へ進み続ける
-  function startContinuousPlayback(startPos = 0) {
-    stopContinuousPlayback();
-    currentPlayPos = Math.max(0, startPos);
-    if (!isSoundOn) return;
+  function playCursedChime(level, isBig = false) {
+    if (!isSoundOn || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const freq = EERIE_NOTES[Math.min(level, EERIE_NOTES.length - 1)];
 
-    const stepNote = () => {
-      if (!isSoundOn) return;
+    const osc = audioCtx.createOscillator();
+    const osc2 = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
 
-      // 演奏位置が生成済み桁の末尾に近づいたら、裏で自動的に新しい行を追加して永遠に続ける
-      if (currentPlayPos >= generatedDigits.length - 20) {
-        appendPiRows(10);
-      }
+    osc.type = "sawtooth";
+    osc2.type = "sine";
+    osc.frequency.setValueAtTime(freq, now);
+    // 悪魔の音程（トライトーン）を重ねて不気味に響かせる
+    osc2.frequency.setValueAtTime(freq * 1.4142, now);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.92, now + (isBig ? 0.7 : 0.35));
 
-      const pos = currentPlayPos;
-      const d = generatedDigits[pos];
-      const rowIndex = Math.floor(pos / DIGITS_PER_ROW);
-      const isRowStart = (pos % DIGITS_PER_ROW) === 0;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(isBig ? 0.12 : 0.055, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + (isBig ? 0.75 : 0.36));
 
-      // 行の切り替わりタイミングでその行を光らせ、画面外なら滑らかに追従スクロール
-      if (isRowStart || !document.querySelector(".digit-row.playing-row")) {
-        document.querySelectorAll(".digit-row.playing-row").forEach(el => el.classList.remove("playing-row"));
-        const rowEl = document.querySelector(`.digit-row[data-row="${rowIndex}"]`);
-        if (rowEl) {
-          rowEl.classList.add("playing-row");
-          const rect = rowEl.getBoundingClientRect();
-          if (rect.bottom > window.innerHeight - 70 || rect.top < 80) {
-            rowEl.scrollIntoView({ behavior: "smooth", block: "center" });
-          }
-        }
-      }
+    osc.connect(gain);
+    osc2.connect(gain);
+    gain.connect(audioCtx.destination);
 
-      // 1桁分の音色と波紋・光彩を再生
-      playDigitNote(d, isRowStart ? 0.055 : 0.04, 0.52);
-      spawnDigitRipple(d);
-
-      const charEl = document.querySelector(`.d-char[data-pos="${pos}"]`);
-      if (charEl) {
-        charEl.classList.add("singing");
-        setTimeout(() => charEl.classList.remove("singing"), 220);
-      }
-
-      currentPlayPos++;
-      // 行末（10桁目）のあとだけほんの少し呼吸を置いて次の行へ移る
-      const nextDelay = (currentPlayPos % DIGITS_PER_ROW === 0) ? 310 : 185;
-      seqStepTimer = setTimeout(stepNote, nextDelay);
-    };
-
-    stepNote();
+    osc.start(now);
+    osc2.start(now);
+    osc.stop(now + 0.78);
+    osc2.stop(now + 0.78);
   }
 
-  function playDigitNote(digit, volume = 0.045, duration = 0.55) {
+  function playScreamNoise() {
     if (!isSoundOn || !audioCtx) return;
     const now = audioCtx.currentTime;
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
-
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(SCALE_FREQS[digit % 10], now);
-
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(volume, now + 0.015);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(680, now);
+    osc.frequency.exponentialRampToValueAtTime(95, now + 0.65);
+    gain.gain.setValueAtTime(0.16, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.68);
     osc.connect(gain);
     gain.connect(audioCtx.destination);
     osc.start(now);
-    osc.stop(now + duration + 0.03);
+    osc.stop(now + 0.7);
   }
 
   /* =========================================================
-     3. 背景の宇宙・幾何学ライトアート（Canvas）
+     4. 背景の血灰・呪怨パーティクル
      ========================================================= */
-  const cosmosCanvas = document.getElementById("cosmosCanvas");
-  const ctx = cosmosCanvas.getContext("2d");
-  let stars = [];
-  let ripples = [];
+  const ashCanvas = document.getElementById("ashCanvas");
+  const sCtx = ashCanvas.getContext("2d");
+  const embers = Array.from({ length: 75 }, () => ({
+    x: Math.random() * window.innerWidth,
+    y: Math.random() * window.innerHeight,
+    r: 1.5 + Math.random() * 3.2,
+    vy: -(0.5 + Math.random() * 1.5), // 下から上へ舞い上がる不気味な火の粉・灰
+    vx: 0,
+    isRed: Math.random() > 0.35
+  }));
 
-  function resizeCosmos() {
-    cosmosCanvas.width = window.innerWidth;
-    cosmosCanvas.height = window.innerHeight;
+  function resizeAsh() {
+    ashCanvas.width = window.innerWidth;
+    ashCanvas.height = window.innerHeight;
   }
-  window.addEventListener("resize", resizeCosmos);
-  resizeCosmos();
+  window.addEventListener("resize", resizeAsh);
+  resizeAsh();
 
-  for (let i = 0; i < 95; i++) {
-    stars.push({
-      x: Math.random() * cosmosCanvas.width,
-      y: Math.random() * cosmosCanvas.height,
-      r: Math.random() * 1.6 + 0.3,
-      alpha: Math.random() * 0.7 + 0.2,
-      twinkle: Math.random() * 0.02 + 0.005
+  /* =========================================================
+     5. 激ムズホラーゲーム状態＆怪異干渉ギミック
+     ========================================================= */
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+
+  let piGen = piDigitGenerator();
+  let piQueue = [];
+  let totalDroppedCount = 0;
+
+  let balls = [];
+  let particles = [];
+  let floatingTexts = [];
+  let aimX = 0.5;
+  let canDrop = true;
+  let dropCooldown = 0;
+  let score = 0;
+  let bestScore = Number(localStorage.getItem("pi_cursed_suika_best") || 0);
+  let isGameOver = false;
+  let dangerTimer = 0;
+
+  // 激ムズホラーギミック：
+  // 1) オートドロップ制限時間（初期3.0秒 → 最短1.5秒）
+  let turnTimeLeft = 1.0;
+  // 2) 怨念の引力（左右どちらかに引っ張られる怪異風力）
+  let hauntPull = 0.0;
+  let targetPull = 0.0;
+  // 3) 視界暗転（ブラックアウト）怪異：一定手数ごとに盤面が暗闇に包まれ、スポットライト視界になる
+  let darknessAlpha = 0.0;
+  let screenShakeTimer = 0;
+
+  document.getElementById("bestEl").textContent = bestScore.toLocaleString();
+
+  function refillPiQueue() {
+    while (piQueue.length < 4) {
+      const d = piGen.next().value;
+      totalDroppedCount++;
+      piQueue.push({
+        digit: d,
+        piIndex: totalDroppedCount
+      });
+    }
+    renderPiQueueUI();
+  }
+
+  function renderPiQueueUI() {
+    const strip = document.getElementById("piQueueStrip");
+    strip.innerHTML = "";
+    if (piQueue.length >= 2) {
+      const nextItem = piQueue[1];
+      const tier = TIERS[nextItem.digit];
+      const chip = document.createElement("div");
+      chip.className = "pi-chip";
+      chip.style.background = tier.color;
+      chip.textContent = nextItem.digit;
+      strip.appendChild(chip);
+
+      for (let i = 0; i < 2; i++) {
+        const mystery = document.createElement("div");
+        mystery.className = "pi-mystery";
+        mystery.textContent = "呪";
+        strip.appendChild(mystery);
+      }
+    }
+  }
+
+  function resizeGameCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.max(260, Math.floor(rect.width * dpr));
+    canvas.height = Math.max(360, Math.floor(rect.height * dpr));
+  }
+  window.addEventListener("resize", resizeGameCanvas);
+
+  /* =========================================================
+     6. 物理演算＆怪異現象（怨念引力・視界暗転・画面揺れ）
+     ========================================================= */
+  function getRadiusForLevel(level) {
+    return TIERS[level].radiusRatio * canvas.width;
+  }
+
+  function getDangerLineY() {
+    return canvas.height * 0.21;
+  }
+
+  function getSpawnY() {
+    return canvas.height * 0.095;
+  }
+
+  function spawnBloodParticles(x, y, color, count = 16) {
+    for (let i = 0; i < count; i++) {
+      const angle = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const speed = 2.2 + Math.random() * 6.5;
+      particles.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        r: 2.5 + Math.random() * 4,
+        color,
+        alpha: 1.0
+      });
+    }
+  }
+
+  function addFloatingText(x, y, text, color = "#fca5a5") {
+    floatingTexts.push({ x, y, text, color, alpha: 1.0, vy: -1.4 });
+  }
+
+  function updateHauntState() {
+    const phase = Math.floor(totalDroppedCount / 4);
+    if (phase % 3 === 0) targetPull = 0.0;
+    else if (phase % 3 === 1) targetPull = 0.78 + Math.min(0.45, totalDroppedCount * 0.006);
+    else targetPull = -(0.78 + Math.min(0.45, totalDroppedCount * 0.006));
+  }
+
+  function dropCurrentBall(isForcedTimeout = false) {
+    if (isGameOver || !canDrop || piQueue.length === 0) return;
+
+    const currentItem = piQueue.shift();
+    refillPiQueue();
+    updateHauntState();
+
+    const level = currentItem.digit;
+    const r = getRadiusForLevel(level);
+    const minX = r + 6;
+    const maxX = canvas.width - r - 6;
+    const spawnX = Math.max(minX, Math.min(maxX, aimX * canvas.width));
+
+    balls.push({
+      id: Math.random(),
+      level,
+      x: spawnX,
+      y: getSpawnY(),
+      vx: hauntPull * 1.4 + (Math.random() - 0.5) * 1.2,
+      vy: 2.2,
+      r,
+      angle: 0,
+      vAngle: (Math.random() - 0.5) * 0.08,
+      merged: false,
+      graceTimer: 36
     });
+
+    if (isForcedTimeout) {
+      screenShakeTimer = 14;
+      addFloatingText(spawnX, getSpawnY() + r + 14, "時間切レ…落下", "#ef4444");
+    }
+
+    playCursedChime(level, false);
+    canDrop = false;
+    dropCooldown = 20;
+    turnTimeLeft = 1.0;
   }
 
-  function spawnDigitRipple(digit) {
-    const hueMap = [215, 199, 158, 43, 27, 330, 271, 217, 173, 0];
-    ripples.push({
-      x: cosmosCanvas.width * (0.2 + Math.random() * 0.6),
-      y: cosmosCanvas.height * (0.2 + Math.random() * 0.6),
-      r: 8,
-      maxR: 90 + digit * 14,
-      alpha: 0.32,
-      hue: hueMap[digit % 10]
-    });
+  function updateAimFromClientX(clientX) {
+    const rect = canvas.getBoundingClientRect();
+    aimX = Math.max(0.04, Math.min(0.96, (clientX - rect.left) / rect.width));
   }
 
-  function animateCosmos() {
-    ctx.clearRect(0, 0, cosmosCanvas.width, cosmosCanvas.height);
+  canvas.addEventListener("pointermove", (e) => {
+    updateAimFromClientX(e.clientX);
+  });
 
-    const grad = ctx.createRadialGradient(
-      cosmosCanvas.width * 0.5, cosmosCanvas.height * 0.35, 20,
-      cosmosCanvas.width * 0.5, cosmosCanvas.height * 0.5, Math.max(cosmosCanvas.width, cosmosCanvas.height) * 0.8
-    );
-    grad.addColorStop(0, "rgba(22, 34, 68, 0.42)");
-    grad.addColorStop(1, "rgba(4, 7, 17, 0.0)");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, cosmosCanvas.width, cosmosCanvas.height);
+  canvas.addEventListener("pointerdown", (e) => {
+    updateAimFromClientX(e.clientX);
+  });
 
-    const scrollAngle = window.scrollY * 0.0008;
-    const cx = cosmosCanvas.width / 2;
-    const cy = cosmosCanvas.height / 2;
-    const baseRadius = Math.min(cosmosCanvas.width, cosmosCanvas.height) * 0.34;
+  canvas.addEventListener("pointerup", (e) => {
+    updateAimFromClientX(e.clientX);
+    dropCurrentBall(false);
+  });
 
+  const timerFillEl = document.getElementById("timerFill");
+  const windTextEl = document.getElementById("windText");
+
+  function stepPhysics() {
+    if (isGameOver) return;
+
+    hauntPull += (targetPull - hauntPull) * 0.04;
+
+    // 7手目以降、周期的に「停電（視界暗転）」怪異が発生する
+    const isBlackoutPhase = totalDroppedCount >= 7 && (Math.floor(totalDroppedCount / 5) % 2 === 1);
+    const targetDarkness = isBlackoutPhase ? 0.84 : 0.0;
+    darknessAlpha += (targetDarkness - darknessAlpha) * 0.035;
+
+    if (isBlackoutPhase) {
+      windTextEl.textContent = "🕯️ 怪異: 停電暗転中";
+      windTextEl.style.color = "#f87171";
+    } else if (Math.abs(hauntPull) < 0.12) {
+      windTextEl.textContent = "👁️ 気配: 監視中";
+      windTextEl.style.color = "#fda4af";
+    } else if (hauntPull > 0) {
+      windTextEl.textContent = "👻 怨念引力: 右へ引ク ▶▶";
+      windTextEl.style.color = "#ef4444";
+    } else {
+      windTextEl.textContent = "👻 怨念引力: ◀◀ 左へ引ク";
+      windTextEl.style.color = "#ef4444";
+    }
+
+    if (!canDrop) {
+      dropCooldown--;
+      if (dropCooldown <= 0) {
+        canDrop = true;
+        turnTimeLeft = 1.0;
+      }
+    } else {
+      const turnDurationSec = Math.max(1.5, 3.0 - totalDroppedCount * 0.025);
+      turnTimeLeft -= (1 / 60) / turnDurationSec;
+      timerFillEl.style.width = `${Math.max(0, turnTimeLeft * 100)}%`;
+      if (turnTimeLeft <= 0) {
+        dropCurrentBall(true);
+      }
+    }
+
+    const w = canvas.width;
+    const h = canvas.height;
+    const gravity = h * 0.00072;
+    const subSteps = 6;
+    const dt = 1 / subSteps;
+
+    for (let step = 0; step < subSteps; step++) {
+      for (let i = 0; i < balls.length; i++) {
+        const b = balls[i];
+        b.vy += gravity * dt;
+        const pullFactor = (11 - b.level) / 11;
+        b.vx += hauntPull * 0.032 * pullFactor * dt;
+
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.angle += b.vAngle * dt;
+
+        b.vx *= 0.996;
+        b.vAngle *= 0.992;
+
+        if (b.x - b.r < 4) {
+          b.x = 4 + b.r;
+          b.vx = Math.abs(b.vx) * 0.48;
+        } else if (b.x + b.r > w - 4) {
+          b.x = w - 4 - b.r;
+          b.vx = -Math.abs(b.vx) * 0.48;
+        }
+
+        if (b.y + b.r > h - 6) {
+          b.y = h - 6 - b.r;
+          b.vy = -Math.abs(b.vy) * 0.36;
+          b.vx *= 0.975;
+          b.vAngle = b.vx / Math.max(b.r, 1);
+        }
+      }
+
+      for (let i = 0; i < balls.length; i++) {
+        for (let j = i + 1; j < balls.length; j++) {
+          const a = balls[i];
+          const b = balls[j];
+          if (a.merged || b.merged) continue;
+
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dist = Math.hypot(dx, dy);
+          const minDist = a.r + b.r;
+
+          if (dist < minDist && dist > 0.0001) {
+            if (a.level === b.level) {
+              a.merged = true;
+              b.merged = true;
+
+              const midX = (a.x + b.x) * 0.5;
+              const midY = (a.y + b.y) * 0.5;
+
+              if (a.level < 10) {
+                const nextLevel = a.level + 1;
+                const nextTier = TIERS[nextLevel];
+                const newR = getRadiusForLevel(nextLevel);
+
+                balls.push({
+                  id: Math.random(),
+                  level: nextLevel,
+                  x: Math.max(newR + 6, Math.min(w - newR - 6, midX)),
+                  y: midY,
+                  vx: (a.vx + b.vx) * 0.45,
+                  vy: -2.8,
+                  r: newR,
+                  angle: 0,
+                  vAngle: (Math.random() - 0.5) * 0.08,
+                  merged: false,
+                  graceTimer: 22
+                });
+
+                score += nextTier.score;
+                screenShakeTimer = nextLevel >= 7 ? 16 : 6;
+                spawnBloodParticles(midX, midY, "#dc2626", nextLevel === 10 ? 36 : 16);
+                addFloatingText(
+                  midX,
+                  midY - newR * 0.5,
+                  nextLevel === 10 ? "🍉 呪スイカ顕現 +3141" : `${nextTier.icon} ${nextTier.name} +${nextTier.score}`,
+                  nextLevel === 10 ? "#ef4444" : "#fecdd3"
+                );
+                playCursedChime(nextLevel, nextLevel >= 7);
+              } else {
+                score += 6283;
+                screenShakeTimer = 24;
+                spawnBloodParticles(midX, midY, "#ef4444", 44);
+                addFloatingText(midX, midY, "👁️ 深淵崩壊 +6283", "#ef4444");
+                playCursedChime(10, true);
+              }
+
+              updateScoreUI();
+            } else {
+              const overlap = minDist - dist;
+              const nx = dx / dist;
+              const ny = dy / dist;
+
+              const massA = a.r * a.r;
+              const massB = b.r * b.r;
+              const totalMass = massA + massB;
+              const ratioA = massB / totalMass;
+              const ratioB = massA / totalMass;
+
+              a.x -= nx * overlap * ratioA;
+              a.y -= ny * overlap * ratioA;
+              b.x += nx * overlap * ratioB;
+              b.y += ny * overlap * ratioB;
+
+              const rvx = b.vx - a.vx;
+              const rvy = b.vy - a.vy;
+              const velAlongNormal = rvx * nx + rvy * ny;
+
+              if (velAlongNormal < 0) {
+                const restitution = 0.38;
+                const imp = -(1 + restitution) * velAlongNormal;
+                a.vx -= imp * ratioA * nx;
+                a.vy -= imp * ratioA * ny;
+                b.vx += imp * ratioB * nx;
+                b.vy += imp * ratioB * ny;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    balls = balls.filter(b => !b.merged);
+
+    const dangerY = getDangerLineY();
+    let anyOverLine = false;
+    for (const b of balls) {
+      if (b.graceTimer > 0) {
+        b.graceTimer--;
+        continue;
+      }
+      if (b.y - b.r < dangerY) {
+        anyOverLine = true;
+        break;
+      }
+    }
+
+    if (anyOverLine) {
+      dangerTimer++;
+      if (dangerTimer > 65) {
+        triggerGameOver();
+      }
+    } else {
+      dangerTimer = Math.max(0, dangerTimer - 2);
+    }
+  }
+
+  function updateScoreUI() {
+    document.getElementById("scoreEl").textContent = score.toLocaleString();
+    if (score > bestScore) {
+      bestScore = score;
+      localStorage.setItem("pi_cursed_suika_best", String(bestScore));
+      document.getElementById("bestEl").textContent = bestScore.toLocaleString();
+    }
+  }
+
+  function triggerGameOver() {
+    isGameOver = true;
+    playScreamNoise();
+    const reachedDecimal = Math.max(0, totalDroppedCount - piQueue.length - 1);
+    document.getElementById("reachedDigitText").textContent =
+      `呪われた円周率 小数第 ${reachedDecimal} 位マデ抗ッタ…`;
+    document.getElementById("finalScoreEl").textContent = `${score.toLocaleString()} CURSE`;
+    document.getElementById("gameOverOverlay").classList.add("show");
+  }
+
+  function resetGame() {
+    piGen = piDigitGenerator();
+    piQueue = [];
+    totalDroppedCount = 0;
+    balls = [];
+    particles = [];
+    floatingTexts = [];
+    score = 0;
+    isGameOver = false;
+    canDrop = true;
+    dangerTimer = 0;
+    turnTimeLeft = 1.0;
+    hauntPull = 0.0;
+    targetPull = 0.0;
+    darknessAlpha = 0.0;
+    updateScoreUI();
+    refillPiQueue();
+    document.getElementById("gameOverOverlay").classList.remove("show");
+  }
+
+  /* =========================================================
+     7. 呪われたオーナメント球体＆ホラー背景描画
+     ========================================================= */
+  function drawCursedBall(x, y, r, level, angle = 0, alpha = 1.0) {
+    const tier = TIERS[level];
     ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(scrollAngle);
-    ctx.strokeStyle = "rgba(243, 208, 120, 0.07)";
-    ctx.lineWidth = 1;
+    ctx.globalAlpha = alpha;
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+
+    // 血色の不気味な球体グラデーション
+    const grad = ctx.createRadialGradient(-r * 0.28, -r * 0.28, r * 0.08, 0, 0, r);
+    grad.addColorStop(0, tier.rim);
+    grad.addColorStop(0.42, tier.color);
+    grad.addColorStop(1, "#050002");
+
     ctx.beginPath();
-    ctx.arc(0, 0, baseRadius, 0, Math.PI * 2);
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    // 血管・ひび割れ風の赤い縁取り
+    ctx.lineWidth = Math.max(2, r * 0.065);
+    ctx.strokeStyle = level >= 8 ? "#ef4444" : "rgba(244, 63, 94, 0.72)";
     ctx.stroke();
 
+    // 湿った光沢ハイライト
     ctx.beginPath();
-    for (let i = 0; i <= 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      const px = Math.cos(a) * baseRadius;
-      const py = Math.sin(a) * baseRadius;
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
+    ctx.ellipse(-r * 0.3, -r * 0.34, r * 0.22, r * 0.1, -Math.PI / 4, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(255, 228, 230, 0.35)";
+    ctx.fill();
+
+    // 数字とホラーアイコン
+    ctx.fillStyle = "#fff1f2";
+    ctx.font = `900 ${Math.round(r * 0.9)}px "Hiragino Mincho ProN", serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.shadowColor = "rgba(220, 38, 38, 0.9)";
+    ctx.shadowBlur = 8;
+    ctx.fillText(tier.label, 0, r * 0.06);
+
+    ctx.shadowBlur = 0;
+    ctx.font = `${Math.round(r * 0.45)}px serif`;
+    ctx.fillText(tier.icon, r * 0.48, -r * 0.44);
+
+    ctx.restore();
+  }
+
+  function renderLoop() {
+    // 1. 背景の血灰・火の粉アニメーション
+    sCtx.clearRect(0, 0, ashCanvas.width, ashCanvas.height);
+    for (const f of embers) {
+      f.y += f.vy - Math.abs(hauntPull) * 0.8;
+      f.x += hauntPull * 4.5 + Math.sin(f.y * 0.025) * 0.7;
+      if (f.y < -10) { f.y = ashCanvas.height + 10; f.x = Math.random() * ashCanvas.width; }
+      if (f.x > ashCanvas.width) f.x = 0;
+      if (f.x < 0) f.x = ashCanvas.width;
+      sCtx.fillStyle = f.isRed ? "rgba(220, 38, 38, 0.45)" : "rgba(200, 200, 200, 0.25)";
+      sCtx.beginPath();
+      sCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      sCtx.fill();
     }
+
+    // 2. ゲーム盤面物理更新＆描画
+    stepPhysics();
+
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.save();
+
+    // 画面振動エフェクト
+    if (screenShakeTimer > 0) {
+      screenShakeTimer--;
+      const mag = screenShakeTimer * 0.55;
+      ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+    }
+
+    ctx.clearRect(0, 0, w, h);
+
+    // 盤面背景にうっすら浮かび上がる監視の巨大π魔法陣＆瞳
+    ctx.save();
+    ctx.translate(w * 0.5, h * 0.56);
+    const eyePulse = 1 + Math.sin(performance.now() * 0.003) * 0.04;
+    ctx.scale(eyePulse, eyePulse);
+    ctx.strokeStyle = dangerTimer > 0 ? "rgba(239, 68, 68, 0.24)" : "rgba(159, 18, 57, 0.14)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, w * 0.34, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.font = `900 ${Math.round(w * 0.36)}px serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = dangerTimer > 0 ? "rgba(220, 38, 38, 0.14)" : "rgba(136, 19, 55, 0.09)";
+    ctx.fillText("π", 0, 0);
+    ctx.restore();
+
+    // 怨念引力ストリーク
+    if (Math.abs(hauntPull) > 0.15) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(225, 29, 72, 0.16)";
+      ctx.lineWidth = 1.5;
+      const t = performance.now() * 0.25 * Math.sign(hauntPull);
+      for (let i = 0; i < 8; i++) {
+        const y = ((i + 1) / 9) * h;
+        const x = ((t + i * 97) % w + w) % w;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + hauntPull * 38, y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 封印デッドライン（血の境界線）
+    const dangerY = getDangerLineY();
+    ctx.save();
+    ctx.setLineDash([8, 6]);
+    ctx.lineWidth = dangerTimer > 0 ? 3.5 : 2;
+    ctx.strokeStyle = dangerTimer > 0
+      ? `rgba(255, 30, 50, ${0.45 + 0.55 * Math.sin(performance.now() * 0.035)})`
+      : "rgba(225, 29, 72, 0.55)";
+    ctx.beginPath();
+    ctx.moveTo(10, dangerY);
+    ctx.lineTo(w - 10, dangerY);
     ctx.stroke();
     ctx.restore();
 
-    for (const s of stars) {
-      s.alpha += s.twinkle;
-      if (s.alpha > 0.9 || s.alpha < 0.15) s.twinkle *= -1;
-      ctx.fillStyle = `rgba(220, 232, 255, ${s.alpha.toFixed(2)})`;
+    let currentDropX = w * 0.5;
+    let currentSpawnY = getSpawnY();
+
+    // 投下前の呪いオーナメント（ガイドレーザー無し）
+    if (!isGameOver && canDrop && piQueue.length > 0) {
+      const nextLevel = piQueue[0].digit;
+      const r = getRadiusForLevel(nextLevel);
+      currentDropX = Math.max(r + 6, Math.min(w - r - 6, aimX * w));
+      const panicShake = turnTimeLeft < 0.35 ? (Math.random() - 0.5) * 7 : 0;
+      drawCursedBall(currentDropX + panicShake, currentSpawnY, r, nextLevel, 0, 0.96);
+    }
+
+    // 盤面内の全オーナメント描画
+    for (const b of balls) {
+      drawCursedBall(b.x, b.y, b.r, b.level, b.angle, 1.0);
+    }
+
+    // 血飛沫パーティクル
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.alpha -= 0.028;
+      if (p.alpha <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.globalAlpha = p.alpha;
+      ctx.fillStyle = p.color;
       ctx.beginPath();
-      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
     }
 
-    for (let i = ripples.length - 1; i >= 0; i--) {
-      const rp = ripples[i];
-      rp.r += 1.6;
-      rp.alpha *= 0.965;
-      ctx.strokeStyle = `hsla(${rp.hue}, 85%, 68%, ${rp.alpha.toFixed(3)})`;
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
-      ctx.stroke();
-      if (rp.alpha < 0.01) ripples.splice(i, 1);
+    // 停電（視界暗転）怪異レイヤー：投下位置周辺だけが蝋燭のようにぼんやり照らされる
+    if (darknessAlpha > 0.02 && !isGameOver) {
+      ctx.save();
+      const spotGrad = ctx.createRadialGradient(
+        currentDropX,
+        currentSpawnY + h * 0.14,
+        w * 0.12,
+        currentDropX,
+        currentSpawnY + h * 0.18,
+        w * 0.52
+      );
+      spotGrad.addColorStop(0, "rgba(0, 0, 0, 0)");
+      spotGrad.addColorStop(1, `rgba(2, 0, 1, ${darknessAlpha})`);
+      ctx.fillStyle = spotGrad;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
     }
 
-    requestAnimationFrame(animateCosmos);
-  }
-  animateCosmos();
-
-  /* =========================================================
-     4. 無限行の生成とDOM追加（任意の桁・行タップでそこから連続再生）
-     ========================================================= */
-  const streamEl = document.getElementById("digitsStream");
-  const totalDigitsEl = document.getElementById("totalDigitsEl");
-
-  function appendPiRows(rowCount = 12) {
-    const frag = document.createDocumentFragment();
-
-    for (let r = 0; r < rowCount; r++) {
-      const rowIndex = Math.floor(generatedDigits.length / DIGITS_PER_ROW);
-      const startIdx = generatedDigits.length + 1;
-
-      const rowDiv = document.createElement("div");
-      rowDiv.className = "digit-row";
-      rowDiv.dataset.row = rowIndex;
-      rowDiv.title = "タップするとこの行から連続演奏します";
-      rowDiv.onclick = () => {
-        if (!isSoundOn) {
-          ensureAudioContext();
-          isSoundOn = true;
-          const btn = document.getElementById("soundBtn");
-          btn.textContent = "♪ 連続演奏中";
-          btn.classList.add("active");
-        }
-        startContinuousPlayback(rowIndex * DIGITS_PER_ROW);
-      };
-
-      const idxSpan = document.createElement("span");
-      idxSpan.className = "row-index";
-      idxSpan.textContent = `#${String(startIdx).padStart(4, "0")}`;
-
-      const digitsWrap = document.createElement("div");
-      digitsWrap.className = "row-digits";
-
-      for (let c = 0; c < DIGITS_PER_ROW; c++) {
-        const d = piGen.next().value;
-        const globalPos = generatedDigits.length;
-        generatedDigits.push(d);
-
-        const span = document.createElement("span");
-        span.className = `d-char c-${d}`;
-        span.textContent = d;
-        span.dataset.pos = globalPos;
-        span.title = `小数第 ${globalPos + 1} 位: ${d}（タップでここから連続再生）`;
-        span.onclick = (e) => {
-          e.stopPropagation();
-          if (!isSoundOn) {
-            ensureAudioContext();
-            isSoundOn = true;
-            const btn = document.getElementById("soundBtn");
-            btn.textContent = "♪ 連続演奏中";
-            btn.classList.add("active");
-          }
-          startContinuousPlayback(globalPos);
-        };
-        digitsWrap.appendChild(span);
+    // テキスト演出
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      const ft = floatingTexts[i];
+      ft.y += ft.vy;
+      ft.alpha -= 0.022;
+      if (ft.alpha <= 0) {
+        floatingTexts.splice(i, 1);
+        continue;
       }
-
-      rowDiv.appendChild(idxSpan);
-      rowDiv.appendChild(digitsWrap);
-      frag.appendChild(rowDiv);
+      ctx.save();
+      ctx.globalAlpha = ft.alpha;
+      ctx.font = `900 ${Math.round(w * 0.044)}px "Hiragino Mincho ProN", serif`;
+      ctx.textAlign = "center";
+      ctx.fillStyle = ft.color;
+      ctx.shadowColor = "rgba(0,0,0,0.95)";
+      ctx.shadowBlur = 8;
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
     }
 
-    streamEl.appendChild(frag);
-    totalDigitsEl.textContent = generatedDigits.length.toLocaleString();
+    ctx.restore();
+    requestAnimationFrame(renderLoop);
   }
 
-  // 初期表示用に最初の18行（180桁）を生成
-  appendPiRows(18);
-
-  // IntersectionObserverで画面下部に近づくたび永遠に桁を追加
-  const sentinelObserver = new IntersectionObserver((entries) => {
-    if (entries[0].isIntersecting) {
-      appendPiRows(10);
-    }
-  }, { rootMargin: "450px" });
-
-  sentinelObserver.observe(document.getElementById("sentinel"));
-
-  /* =========================================================
-     5. 指定した桁数まで一気にワープ＆そこから連続演奏
-     ========================================================= */
-  function jumpToDigit(presetTarget) {
-    const inputEl = document.getElementById("jumpDigitInput");
-    const statusEl = document.getElementById("searchStatus");
-    const rawNum = presetTarget !== undefined
-      ? presetTarget
-      : parseInt(inputEl.value.replace(/[^0-9]/g, ""), 10);
-
-    if (!rawNum || rawNum < 1) {
-      statusEl.textContent = "1以上の桁数を入力してください（例: 500, 2000）";
-      return;
-    }
-
-    const MAX_JUMP = 20000;
-    const targetDigit = Math.min(rawNum, MAX_JUMP);
-    if (presetTarget !== undefined) {
-      inputEl.value = targetDigit;
-    }
-
-    document.querySelectorAll(".d-char.highlight").forEach(el => el.classList.remove("highlight"));
-
-    if (generatedDigits.length < targetDigit) {
-      const neededRows = Math.ceil((targetDigit - generatedDigits.length) / DIGITS_PER_ROW) + 3;
-      appendPiRows(neededRows);
-    }
-
-    const targetPos = targetDigit - 1;
-    const targetEl = document.querySelector(`.d-char[data-pos="${targetPos}"]`);
-    if (targetEl) {
-      targetEl.classList.add("highlight");
-      targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
-
-      const val = generatedDigits[targetPos];
-      statusEl.textContent = rawNum > MAX_JUMP
-        ? `⚡ 安全上限の小数第 ${MAX_JUMP.toLocaleString()} 位へワープしました（数字: ${val}）`
-        : `⚡ 小数第 ${targetDigit.toLocaleString()} 位へワープしました（数字: ${val}）`;
-
-      currentPlayPos = targetPos;
-      if (isSoundOn) {
-        startContinuousPlayback(targetPos);
-      }
-    }
-  }
-
-  /* =========================================================
-     6. 自動散歩モード（ゆっくり無限に降り続ける）
-     ========================================================= */
-  function toggleAutoFlow() {
-    const btn = document.getElementById("autoScrollBtn");
-    isAutoFlow = !isAutoFlow;
-    if (isAutoFlow) {
-      btn.textContent = "❚❚ 散歩中";
-      btn.classList.add("active");
-      const stepScroll = () => {
-        if (!isAutoFlow) return;
-        window.scrollBy(0, 1.5);
-        autoFlowRaf = requestAnimationFrame(stepScroll);
-      };
-      autoFlowRaf = requestAnimationFrame(stepScroll);
-    } else {
-      btn.textContent = "↓ 自動散歩";
-      btn.classList.remove("active");
-      if (autoFlowRaf) cancelAnimationFrame(autoFlowRaf);
-    }
-  }
-
-  /* =========================================================
-     7. 数列探索機能（自分の誕生日などが何桁目にあるか探す）
-     ========================================================= */
-  function searchSequence() {
-    const raw = document.getElementById("seqInput").value.replace(/[^0-9]/g, "");
-    const statusEl = document.getElementById("searchStatus");
-    if (!raw) {
-      statusEl.textContent = "数字を入力してください（例: 0724, 1225）";
-      return;
-    }
-
-    document.querySelectorAll(".d-char.highlight").forEach(el => el.classList.remove("highlight"));
-
-    const MAX_SEARCH = 10000;
-    let joined = generatedDigits.join("");
-    while (joined.indexOf(raw) === -1 && generatedDigits.length < MAX_SEARCH) {
-      appendPiRows(25);
-      joined = generatedDigits.join("");
-    }
-
-    const foundIdx = joined.indexOf(raw);
-    if (foundIdx !== -1) {
-      statusEl.textContent = `✨ 「${raw}」は小数第 ${foundIdx + 1} 位に見つかりました！`;
-      let targetEl = null;
-      for (let i = foundIdx; i < foundIdx + raw.length; i++) {
-        const el = document.querySelector(`.d-char[data-pos="${i}"]`);
-        if (el) {
-          el.classList.add("highlight");
-          if (!targetEl) targetEl = el;
-        }
-      }
-      if (targetEl) {
-        targetEl.scrollIntoView({ behavior: "smooth", block: "center" });
-        currentPlayPos = foundIdx;
-        if (isSoundOn) {
-          startContinuousPlayback(foundIdx);
-        }
-      }
-    } else {
-      statusEl.textContent = `現在展開した ${generatedDigits.length.toLocaleString()} 桁の中にはまだ現れていません。さらに下へ進んでみましょう。`;
-    }
-  }
+  resizeGameCanvas();
+  refillPiQueue();
+  requestAnimationFrame(renderLoop);
 </script>
 
 </body>
