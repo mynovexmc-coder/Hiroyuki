@@ -1,11 +1,11 @@
-# 最初は普通の円周率スイカゲーム（徐々にホラー化）
+
 
 <!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>円周率スイカゲーム（π-Suika）</title>
+  <title>円周率スイカゲーム（π-Suika 15段階）</title>
   <style>
     :root {
       --bg-top: #fef3c7;
@@ -41,7 +41,7 @@
       align-items: center;
       justify-content: center;
       touch-action: none;
-      transition: background 0.8s ease;
+      transition: background 1.8s ease;
     }
 
     /* 背景パーティクルキャンバス（最初はキラキラ光粒、侵食が進むと血灰へ変化） */
@@ -64,7 +64,7 @@
       background:
         radial-gradient(circle at center, transparent 48%, rgba(0, 0, 0, 0.88) 100%),
         repeating-linear-gradient(0deg, rgba(255, 0, 0, 0.04) 0px, rgba(0, 0, 0, 0.16) 2px, transparent 4px);
-      transition: opacity 0.6s ease;
+      transition: opacity 1.5s ease;
     }
 
     .app-shell {
@@ -78,6 +78,7 @@
       flex-direction: column;
       padding: 10px 12px 12px;
       gap: 8px;
+      will-change: transform;
     }
 
     /* 上部HUD */
@@ -91,7 +92,7 @@
       border-radius: 14px;
       padding: 8px 14px;
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
-      transition: all 0.6s ease;
+      transition: all 1.5s ease;
     }
     .title-area h1 {
       font-size: 15px;
@@ -158,7 +159,7 @@
       border-radius: 12px;
       padding: 6px 12px;
       gap: 10px;
-      transition: all 0.6s ease;
+      transition: all 1.5s ease;
     }
     .pi-next-wrap {
       display: flex;
@@ -252,10 +253,10 @@
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
       cursor: crosshair;
       display: block;
-      transition: border-color 0.6s ease, box-shadow 0.6s ease;
+      transition: border-color 1.5s ease, box-shadow 1.5s ease;
     }
 
-    /* 下部シンカガイド */
+    /* 下部シンカガイド（0〜15の16段階対応） */
     .evo-bar {
       display: flex;
       align-items: center;
@@ -263,26 +264,26 @@
       background: var(--panel-bg);
       border: 1.5px solid var(--panel-border);
       border-radius: 12px;
-      padding: 5px 8px;
-      gap: 3px;
+      padding: 5px 6px;
+      gap: 2px;
       overflow-x: auto;
-      transition: all 0.6s ease;
+      transition: all 1.5s ease;
     }
     .evo-item {
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 1px;
-      min-width: 30px;
+      min-width: 24px;
     }
     .evo-dot {
-      width: 21px;
-      height: 21px;
+      width: 19px;
+      height: 19px;
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 11px;
+      font-size: 9px;
       font-weight: 900;
       color: #fff;
       border: 1px solid rgba(255, 255, 255, 0.65);
@@ -293,79 +294,87 @@
       white-space: nowrap;
     }
 
-    /* ゲームオーバーオーバーレイ */
-    .overlay {
-      position: absolute;
+    /* 全消去・真っ黒呪いスクリーン（水増しゼロ・実演算全桁省略なし出力） */
+    #blackoutCurseScreen {
+      position: fixed;
       inset: 0;
-      background: rgba(255, 251, 235, 0.94);
-      backdrop-filter: blur(8px);
-      border-radius: 16px;
+      background: #000000;
+      z-index: 9999;
       display: none;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      text-align: center;
-      padding: 24px;
-      z-index: 15;
+      padding: 16px;
+      color: #dc2626;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      overflow: hidden;
     }
-    .overlay.cursed {
-      background: radial-gradient(circle at center, rgba(69, 10, 10, 0.95), rgba(5, 0, 2, 0.98));
-      color: #fecdd3;
-    }
-    .overlay.show {
+    #blackoutCurseScreen.active {
       display: flex;
     }
-    .overlay .eye-emblem {
-      font-size: 52px;
-      margin-bottom: 8px;
-      animation: pulseEye 1.2s infinite alternate;
+    .curse-terminal {
+      width: 100%;
+      max-width: 600px;
+      height: 92dvh;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid rgba(220, 38, 38, 0.45);
+      background: rgba(8, 0, 0, 0.96);
+      padding: 16px;
+      border-radius: 6px;
+      box-shadow: 0 0 35px rgba(220, 38, 38, 0.25);
     }
-    @keyframes pulseEye {
-      0% { transform: scale(0.95); }
-      100% { transform: scale(1.12); }
-    }
-    .overlay h2 {
-      font-size: 24px;
-      color: #ea580c;
-      letter-spacing: 0.06em;
-      margin-bottom: 8px;
-    }
-    .overlay.cursed h2 {
-      color: #f87171;
-      text-shadow: 0 0 14px rgba(220, 38, 38, 0.9);
-    }
-    .overlay p {
+    .curse-header {
       font-size: 13px;
-      margin-bottom: 16px;
-      line-height: 1.7;
-    }
-    .final-score {
-      font-size: 34px;
       font-weight: 900;
-      margin-bottom: 20px;
+      color: #ef4444;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+      flex-shrink: 0;
+      animation: blinkCursor 0.8s infinite alternate;
     }
-    .restart-btn {
-      background: linear-gradient(135deg, #f97316, #ea580c);
-      color: #ffffff;
-      border: 2px solid #fffbeb;
-      border-radius: 999px;
-      padding: 12px 28px;
-      font-size: 14px;
-      font-weight: 900;
+    @keyframes blinkCursor {
+      0% { opacity: 0.45; }
+      100% { opacity: 1; }
+    }
+    .curse-stats {
+      font-size: 12px;
+      color: #fca5a5;
+      line-height: 1.65;
+      margin-bottom: 10px;
+      border-bottom: 1px dashed rgba(220, 38, 38, 0.4);
+      padding-bottom: 8px;
+      flex-shrink: 0;
+    }
+    .curse-log {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      font-size: 11px;
+      line-height: 1.55;
+      color: rgba(248, 113, 113, 0.92);
+      word-break: break-all;
+      white-space: pre-wrap;
+      margin-bottom: 12px;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .curse-reset-btn {
+      width: 100%;
+      flex-shrink: 0;
+      background: #140202;
+      color: #f87171;
+      border: 1px solid #991b1b;
+      padding: 10px;
       font-family: inherit;
-      letter-spacing: 0.06em;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
       cursor: pointer;
-      box-shadow: 0 6px 18px rgba(234, 88, 12, 0.4);
     }
-    .overlay.cursed .restart-btn {
-      background: linear-gradient(135deg, #991b1b, #450a0a);
-      color: #fecdd3;
-      border-color: #f43f5e;
-      border-radius: 8px;
-      box-shadow: 0 0 22px rgba(225, 29, 72, 0.55);
-    }
-    .restart-btn:active {
-      transform: scale(0.96);
+    .curse-reset-btn:hover {
+      background: #450a0a;
+      color: #ffffff;
     }
   </style>
 </head>
@@ -374,12 +383,12 @@
 <canvas id="ashCanvas"></canvas>
 <div class="crt-vignette" id="crtOverlay"></div>
 
-<div class="app-shell">
+<div class="app-shell" id="appShell">
   <!-- 上部スコアバー -->
   <div class="top-bar">
     <div class="title-area">
       <h1 id="mainTitle">🍉 円周率スイカゲーム</h1>
-      <div class="sub" id="subTitle">π = 3.141592... フルーツを合体させよう！</div>
+      <div class="sub" id="subTitle">π = 3.141592... 15段階進化を目指そう！</div>
     </div>
     <div class="score-group">
       <div class="score-box">
@@ -411,18 +420,23 @@
   <!-- ゲーム盤面 -->
   <div class="board-wrapper">
     <canvas id="gameCanvas"></canvas>
-
-    <div class="overlay" id="gameOverOverlay">
-      <div class="eye-emblem" id="endEmblem">🍉</div>
-      <h2 id="endHeading">GAME OVER!</h2>
-      <p id="reachedDigitText">円周率 小数第 0 位まで達成！</p>
-      <div class="final-score" id="finalScoreEl">0</div>
-      <button class="restart-btn" id="restartBtn" onclick="resetGame()">🍉 もう一回あそぶ</button>
-    </div>
   </div>
 
-  <!-- 進化ガイド -->
+  <!-- 進化ガイド（0〜15の16段階） -->
   <div class="evo-bar" id="evoBar"></div>
+</div>
+<!-- ゲームオーバー時：画面全消去＆真っ黒になって1秒ごとに本物の多倍長演算だけで円周率を計算・全桁表示する呪い画面 -->
+<div id="blackoutCurseScreen">
+  <div class="curse-terminal">
+    <div class="curse-header">■ REAL-TIME BIGINT SPIGOT : π_CURSE_DAEMON.EXE</div>
+    <div class="curse-stats" id="curseStatsEl">
+      状態: 画面全消去完了 / 真・多倍長演算中（水増しゼロ・省略ゼロ）<br>
+      直近1秒の実測演算量: 0 桁 / 秒<br>
+      累計計算桁数: 0 桁（40桁/行 換算: 0 行目）
+    </div>
+    <div class="curse-log" id="curseLogEl"></div>
+    <button class="curse-reset-btn" onclick="resetGame()">[ 強制再起動 / 呪イヲリセット ]</button>
+  </div>
 </div>
 
 <script>
@@ -443,75 +457,97 @@
   }
 
   /* =========================================================
-     2. 11段階ランク定義
-        ・全体の大きさを約3段階分（約0.68倍）小さくコンパクトに調整！
-        ・最初は明るいフルーツ（normal）、侵食が進むとホラー（cursed）へ変異！
+     2. 16段階（0〜15）ランク定義（コンパクトサイズ -3 調整済み）
      ========================================================= */
   const TIERS = [
     {
-      level: 0, label: "0", radiusRatio: 0.032, score: 2,
+      level: 0, label: "0", radiusRatio: 0.020, score: 2,
       normal: { name: "ブルーベリー", color: "#3b82f6", rim: "#dbeafe", icon: "🫐" },
       cursed: { name: "血滴",       color: "#7f1d1d", rim: "#fca5a5", icon: "🩸" }
     },
     {
-      level: 1, label: "1", radiusRatio: 0.039, score: 4,
+      level: 1, label: "1", radiusRatio: 0.024, score: 4,
       normal: { name: "さくらんぼ", color: "#ef4444", rim: "#fecaca", icon: "🍒" },
       cursed: { name: "人歯",       color: "#57534e", rim: "#e7e5e4", icon: "🦷" }
     },
     {
-      level: 2, label: "2", radiusRatio: 0.047, score: 8,
+      level: 2, label: "2", radiusRatio: 0.029, score: 8,
       normal: { name: "いちご",     color: "#f43f5e", rim: "#ffe4e6", icon: "🍓" },
       cursed: { name: "人骨",       color: "#44403c", rim: "#d6d3d1", icon: "🦴" }
     },
     {
-      level: 3, label: "3", radiusRatio: 0.056, score: 16,
+      level: 3, label: "3", radiusRatio: 0.034, score: 16,
       normal: { name: "ぶどう",     color: "#8b5cf6", rim: "#ede9fe", icon: "🍇" },
       cursed: { name: "供養蝋燭",   color: "#9a3412", rim: "#fed7aa", icon: "🕯️" }
     },
     {
-      level: 4, label: "4", radiusRatio: 0.066, score: 32,
+      level: 4, label: "4", radiusRatio: 0.040, score: 32,
       normal: { name: "みかん",     color: "#f97316", rim: "#ffedd5", icon: "🍊" },
       cursed: { name: "蜘蛛",       color: "#312e81", rim: "#c7d2fe", icon: "🕷️" }
     },
     {
-      level: 5, label: "5", radiusRatio: 0.077, score: 64,
+      level: 5, label: "5", radiusRatio: 0.046, score: 64,
+      normal: { name: "かき",       color: "#ea580c", rim: "#fed7aa", icon: "🍅" },
+      cursed: { name: "黒猫",       color: "#1f2937", rim: "#9ca3af", icon: "🐈‍⬛" }
+    },
+    {
+      level: 6, label: "6", radiusRatio: 0.053, score: 128,
       normal: { name: "りんご",     color: "#dc2626", rim: "#fee2e2", icon: "🍎" },
       cursed: { name: "呪人形",     color: "#581c87", rim: "#e9d5ff", icon: "🪆" }
     },
     {
-      level: 6, label: "6", radiusRatio: 0.089, score: 128,
+      level: 7, label: "7", radiusRatio: 0.060, score: 256,
       normal: { name: "なし",       color: "#eab308", rim: "#fef9c3", icon: "🍐" },
       cursed: { name: "頭蓋骨",     color: "#881337", rim: "#fecdd3", icon: "💀" }
     },
     {
-      level: 7, label: "7", radiusRatio: 0.102, score: 256,
+      level: 8, label: "8", radiusRatio: 0.068, score: 512,
       normal: { name: "もも",       color: "#ec4899", rim: "#fce7f3", icon: "🍑" },
+      cursed: { name: "棺桶",       color: "#451a03", rim: "#fde68a", icon: "⚰️" }
+    },
+    {
+      level: 9, label: "9", radiusRatio: 0.076, score: 1024,
+      normal: { name: "パイナップル", color: "#f59e0b", rim: "#fef3c7", icon: "🍍" },
       cursed: { name: "般若",       color: "#991b1b", rim: "#fecaca", icon: "👹" }
     },
     {
-      level: 8, label: "8", radiusRatio: 0.116, score: 512,
-      normal: { name: "パイナップル", color: "#f59e0b", rim: "#fef3c7", icon: "🍍" },
+      level: 10, label: "10", radiusRatio: 0.085, score: 2048,
+      normal: { name: "バナナ",     color: "#ca8a04", rim: "#fef08a", icon: "🍌" },
       cursed: { name: "亡霊",       color: "#1e1b4b", rim: "#a5b4fc", icon: "👻" }
     },
     {
-      level: 9, label: "9", radiusRatio: 0.132, score: 1024,
-      normal: { name: "メロン",     color: "#84cc16", rim: "#ecfccb", icon: "🍈" },
-      cursed: { name: "深淵の眼",   color: "#be123c", rim: "#fda4af", icon: "👁️" }
+      level: 11, label: "11", radiusRatio: 0.095, score: 4096,
+      normal: { name: "キウイ",     color: "#65a30d", rim: "#d9f99d", icon: "🥝" },
+      cursed: { name: "悪魔",       color: "#701a75", rim: "#f5d0fe", icon: "👿" }
     },
     {
-      level: 10, label: "π", radiusRatio: 0.152, score: 3141,
-      normal: { name: "πスイカ",   color: "#16a34a", rim: "#bbf7d0", icon: "🍉" },
-      cursed: { name: "呪スイカ",   color: "#14532d", rim: "#ef4444", icon: "🍉" }
+      level: 12, label: "12", radiusRatio: 0.105, score: 8192,
+      normal: { name: "マンゴー",   color: "#d97706", rim: "#fde68a", icon: "🥭" },
+      cursed: { name: "死神",       color: "#09090b", rim: "#e4e4e7", icon: "💀" }
+    },
+    {
+      level: 13, label: "13", radiusRatio: 0.116, score: 16384,
+      normal: { name: "ココナッツ", color: "#78350f", rim: "#fef3c7", icon: "🥥" },
+      cursed: { name: "邪眼",       color: "#9f1239", rim: "#fda4af", icon: "👁️" }
+    },
+    {
+      level: 14, label: "14", radiusRatio: 0.128, score: 32768,
+      normal: { name: "メロン",     color: "#84cc16", rim: "#ecfccb", icon: "🍈" },
+      cursed: { name: "深淵の核",   color: "#be123c", rim: "#fecdd3", icon: "🫀" }
+    },
+    {
+      level: 15, label: "15", radiusRatio: 0.142, score: 65536,
+      normal: { name: "15πスイカ",  color: "#16a34a", rim: "#bbf7d0", icon: "🍉" },
+      cursed: { name: "15呪スイカ", color: "#14532d", rim: "#ef4444", icon: "🍉" }
     }
   ];
 
-  // 侵食度（0.0 = 完全に普通のスイカゲーム 〜 1.0 = 完全ホラー化）
   let corruptionLevel = 0.0;
 
   function renderEvoBar() {
     const evoBar = document.getElementById("evoBar");
     evoBar.innerHTML = "";
-    const isCursed = corruptionLevel >= 0.5;
+    const isCursed = corruptionLevel >= 0.55;
     TIERS.forEach((t) => {
       const styleData = isCursed ? t.cursed : t.normal;
       const div = document.createElement("div");
@@ -525,13 +561,19 @@
   }
 
   /* =========================================================
-     3. サウンドエンジン（最初は明るいポップ音 → 徐々に不協和音＆心臓鼓動へ）
+     3. サウンドエンジン
      ========================================================= */
   let audioCtx = null;
   let isSoundOn = false;
   let heartbeatInterval = null;
-  const HAPPY_NOTES = [523.25, 587.33, 659.25, 698.46, 783.99, 880.00, 987.77, 1046.50, 1174.66, 1318.51, 1567.98];
-  const EERIE_NOTES = [110.0, 116.54, 155.56, 164.81, 220.0, 233.08, 311.13, 329.63, 440.0, 466.16, 622.25];
+  const HAPPY_NOTES = [
+    523.25, 587.33, 659.25, 698.46, 783.99, 880.00, 987.77, 1046.50,
+    1174.66, 1318.51, 1396.91, 1567.98, 1760.00, 1975.53, 2093.00, 2349.32
+  ];
+  const EERIE_NOTES = [
+    110.0, 116.54, 155.56, 164.81, 220.0, 233.08, 311.13, 329.63,
+    440.0, 466.16, 622.25, 659.25, 880.0, 932.33, 1244.51, 1318.51
+  ];
 
   function toggleSound() {
     const btn = document.getElementById("soundBtn");
@@ -539,13 +581,13 @@
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === "suspended") audioCtx.resume();
       isSoundOn = true;
-      btn.textContent = corruptionLevel >= 0.5 ? "🔊 怪音ON" : "🎵 音ON";
+      btn.textContent = corruptionLevel >= 0.55 ? "🔊 怪音ON" : "🎵 音ON";
       btn.classList.add("on");
       playAdaptiveChime(5, false);
       startHeartbeat();
     } else {
       isSoundOn = false;
-      btn.textContent = corruptionLevel >= 0.5 ? "🔇 怪音OFF" : "🎵 音OFF";
+      btn.textContent = corruptionLevel >= 0.55 ? "🔇 怪音OFF" : "🎵 音OFF";
       btn.classList.remove("on");
       if (heartbeatInterval) clearInterval(heartbeatInterval);
     }
@@ -554,8 +596,7 @@
   function startHeartbeat() {
     if (heartbeatInterval) clearInterval(heartbeatInterval);
     heartbeatInterval = setInterval(() => {
-      // 侵食度 0.4 以上になってから心臓の鼓動が鳴り始める
-      if (!isSoundOn || !audioCtx || isGameOver || corruptionLevel < 0.4) return;
+      if (!isSoundOn || !audioCtx || isGameOver || corruptionLevel < 0.45) return;
       const now = audioCtx.currentTime;
       const pulse = (offset, vol) => {
         const osc = audioCtx.createOscillator();
@@ -571,9 +612,9 @@
         osc.stop(now + offset + 0.17);
       };
       const panicBoost = dangerTimer > 0 ? 1.8 : 1.0;
-      pulse(0, 0.08 * panicBoost);
-      pulse(0.22, 0.05 * panicBoost);
-    }, 1150);
+      pulse(0, 0.075 * panicBoost);
+      pulse(0.22, 0.045 * panicBoost);
+    }, 1200);
   }
 
   function playAdaptiveChime(level, isBig = false) {
@@ -585,15 +626,13 @@
     const osc2 = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
 
-    if (corruptionLevel < 0.45) {
-      // 最初は明るく爽やかなフルーツポップ音
-      const freq = HAPPY_NOTES[idx] * (1 - corruptionLevel * 0.15);
+    if (corruptionLevel < 0.5) {
+      const freq = HAPPY_NOTES[idx] * (1 - corruptionLevel * 0.22);
       osc.type = "sine";
       osc2.type = "triangle";
       osc.frequency.setValueAtTime(freq, now);
       osc2.frequency.setValueAtTime(freq * 1.5, now);
     } else {
-      // 侵食が進むと不気味なトライトーン不協和音へ変貌
       const freq = EERIE_NOTES[idx];
       osc.type = "sawtooth";
       osc2.type = "sine";
@@ -623,17 +662,17 @@
     const gain = audioCtx.createGain();
     osc.type = "sawtooth";
     osc.frequency.setValueAtTime(680, now);
-    osc.frequency.exponentialRampToValueAtTime(95, now + 0.65);
-    gain.gain.setValueAtTime(0.16, now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.68);
+    osc.frequency.exponentialRampToValueAtTime(75, now + 0.85);
+    gain.gain.setValueAtTime(0.18, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.88);
     osc.connect(gain);
     gain.connect(audioCtx.destination);
     osc.start(now);
-    osc.stop(now + 0.7);
+    osc.stop(now + 0.9);
   }
 
   /* =========================================================
-     4. 背景パーティクル（最初はキラキラ光粒 → 侵食で血灰へ）
+     4. 背景パーティクル
      ========================================================= */
   const ashCanvas = document.getElementById("ashCanvas");
   const sCtx = ashCanvas.getContext("2d");
@@ -655,6 +694,7 @@
   /* =========================================================
      5. ゲーム状態＆段階的ホラー侵食進行システム
      ========================================================= */
+  const appShell = document.getElementById("appShell");
   const canvas = document.getElementById("gameCanvas");
   const ctx = canvas.getContext("2d");
 
@@ -667,9 +707,8 @@
   let floatingTexts = [];
   let aimX = 0.5;
   let canDrop = true;
-  let dropCooldown = 0;
   let score = 0;
-  let bestScore = Number(localStorage.getItem("pi_gradual_suika_best") || 0);
+  let bestScore = Number(localStorage.getItem("pi_gradual_suika_15_best") || 0);
   let isGameOver = false;
   let dangerTimer = 0;
 
@@ -679,28 +718,30 @@
   let darknessAlpha = 0.0;
   let screenShakeTimer = 0;
 
+  // ゲームオーバー後の「水増しゼロ・1秒ごとに本物のSpigot計算を限界まで回して全桁そのまま表示する呪い」用
+  let curseIntervalId = null;
+  let cursePiGen = null;
+  let realCalculatedDigitsCount = 0;
+  let lineDigitBuffer = "";
+
   document.getElementById("bestEl").textContent = bestScore.toLocaleString();
 
-  /* 落下数に応じて最初は普通のスイカゲーム → 徐々にホラーへと世界観が変貌する */
   function updateCorruptionTheme() {
-    // 最初の8手までは完全に普通のスイカゲーム (0.0)
-    // 9手目〜32手目にかけて徐々に侵食度 0.0 -> 1.0 へ進行
     const dropped = Math.max(0, totalDroppedCount - piQueue.length);
-    const prevCursed = corruptionLevel >= 0.5;
+    const prevCursed = corruptionLevel >= 0.55;
 
-    if (dropped <= 8) {
+    if (dropped <= 24) {
       corruptionLevel = 0.0;
     } else {
-      corruptionLevel = Math.min(1.0, (dropped - 8) / 24);
+      corruptionLevel = Math.min(1.0, (dropped - 24) / 90);
     }
 
-    const nowCursed = corruptionLevel >= 0.5;
+    const nowCursed = corruptionLevel >= 0.55;
     const root = document.documentElement.style;
     const crt = document.getElementById("crtOverlay");
-    crt.style.opacity = String(corruptionLevel * 0.95);
+    crt.style.opacity = String(Math.max(0, (corruptionLevel - 0.15) * 1.1));
 
-    if (corruptionLevel < 0.25) {
-      // フェーズ1：普通の明るいスイカゲーム
+    if (corruptionLevel < 0.22) {
       document.body.classList.remove("cursed-mode");
       root.setProperty("--bg-top", "#fef3c7");
       root.setProperty("--bg-mid", "#fde68a");
@@ -713,10 +754,24 @@
       root.setProperty("--board-bg", "linear-gradient(180deg, rgba(255, 251, 235, 0.85) 0%, rgba(254, 243, 199, 0.94) 100%)");
       root.setProperty("--board-border", "#f59e0b");
       document.getElementById("mainTitle").textContent = "🍉 円周率スイカゲーム";
-      document.getElementById("subTitle").textContent = "π = 3.141592... フルーツを合体させよう！";
+      document.getElementById("subTitle").textContent = "π = 3.141592... 15段階進化を目指そう！";
       document.getElementById("nextLabel").textContent = "NEXT ▶";
-    } else if (corruptionLevel < 0.55) {
-      // フェーズ2：不穏な夕暮れ・違和感の始まり
+    } else if (corruptionLevel < 0.42) {
+      document.body.classList.remove("cursed-mode");
+      root.setProperty("--bg-top", "#fed7aa");
+      root.setProperty("--bg-mid", "#fdba74");
+      root.setProperty("--bg-bot", "#9a3412");
+      root.setProperty("--hud-bg", "linear-gradient(135deg, rgba(217, 119, 6, 0.95), rgba(154, 52, 18, 0.96))");
+      root.setProperty("--hud-border", "#ffedd5");
+      root.setProperty("--panel-bg", "rgba(255, 247, 237, 0.92)");
+      root.setProperty("--panel-border", "rgba(234, 88, 12, 0.65)");
+      root.setProperty("--text-main", "#7c2d12");
+      root.setProperty("--board-bg", "linear-gradient(180deg, rgba(255, 247, 237, 0.86) 0%, rgba(254, 215, 170, 0.94) 100%)");
+      root.setProperty("--board-border", "#ea580c");
+      document.getElementById("mainTitle").textContent = "🍉 円周率スイカゲーム";
+      document.getElementById("subTitle").textContent = "なんだか少し日が落ちてきた…画面が微かに震える";
+      document.getElementById("nextLabel").textContent = "NEXT ▶";
+    } else if (corruptionLevel < 0.62) {
       document.body.classList.remove("cursed-mode");
       root.setProperty("--bg-top", "#7f1d1d");
       root.setProperty("--bg-mid", "#451a03");
@@ -729,10 +784,9 @@
       root.setProperty("--board-bg", "linear-gradient(180deg, rgba(45, 14, 18, 0.88) 0%, rgba(20, 6, 9, 0.95) 100%)");
       root.setProperty("--board-border", "#dc2626");
       document.getElementById("mainTitle").textContent = "🍉 円周率スイカゲーム…？";
-      document.getElementById("subTitle").textContent = "ナンカ…様子ガオカシイ…";
+      document.getElementById("subTitle").textContent = "ナンカ…画面ガブルブル震エテル…";
       document.getElementById("nextLabel").textContent = "次ノ桁";
     } else {
-      // フェーズ3：完全ホラー侵食モード
       document.body.classList.add("cursed-mode");
       root.setProperty("--bg-top", "#1f0509");
       root.setProperty("--bg-mid", "#0b0204");
@@ -745,12 +799,12 @@
       root.setProperty("--board-bg", "linear-gradient(180deg, rgba(20, 4, 8, 0.88) 0%, rgba(6, 1, 3, 0.98) 100%)");
       root.setProperty("--board-border", "#9f1239");
       document.getElementById("mainTitle").textContent = "👁️ 呪われた円周率スイカ";
-      document.getElementById("subTitle").textContent = "溢レタ瞬間、ソレガ目ヲ覚マス";
+      document.getElementById("subTitle").textContent = "溢レタ瞬間、全テガ消エテ呪イガ始マル";
       document.getElementById("nextLabel").textContent = "次ノ桁";
     }
 
     if (prevCursed !== nowCursed) {
-      screenShakeTimer = 18;
+      screenShakeTimer = 16;
       renderEvoBar();
       const btn = document.getElementById("soundBtn");
       btn.textContent = isSoundOn
@@ -775,10 +829,9 @@
   function renderPiQueueUI() {
     const strip = document.getElementById("piQueueStrip");
     strip.innerHTML = "";
-    const isCursed = corruptionLevel >= 0.5;
+    const isCursed = corruptionLevel >= 0.55;
 
-    if (corruptionLevel < 0.35) {
-      // 序盤は普通のスイカゲームらしく先の数桁も見える
+    if (corruptionLevel < 0.45) {
       piQueue.slice(1, 5).forEach((item) => {
         const styleData = isCursed ? TIERS[item.digit].cursed : TIERS[item.digit].normal;
         const chip = document.createElement("div");
@@ -788,7 +841,6 @@
         strip.appendChild(chip);
       });
     } else {
-      // 侵食が進むと次の1桁以外が「呪」で隠される
       if (piQueue.length >= 2) {
         const nextItem = piQueue[1];
         const styleData = isCursed ? TIERS[nextItem.digit].cursed : TIERS[nextItem.digit].normal;
@@ -817,7 +869,7 @@
   window.addEventListener("resize", resizeGameCanvas);
 
   /* =========================================================
-     6. 物理演算＆怪異ギミック
+     6. 物理演算＆連打対応ドロップ処理
      ========================================================= */
   function getRadiusForLevel(level) {
     return TIERS[level].radiusRatio * canvas.width;
@@ -852,13 +904,12 @@
   }
 
   function updateHauntState() {
-    // 侵食度が低い序盤は無風、侵食が進むにつれて怨念の横風が吹き始める
-    if (corruptionLevel < 0.3) {
+    if (corruptionLevel < 0.42) {
       targetPull = 0.0;
       return;
     }
-    const phase = Math.floor(totalDroppedCount / 4);
-    const power = (0.45 + corruptionLevel * 0.65);
+    const phase = Math.floor(totalDroppedCount / 5);
+    const power = (0.35 + (corruptionLevel - 0.42) * 1.1);
     if (phase % 3 === 0) targetPull = 0.0;
     else if (phase % 3 === 1) targetPull = power;
     else targetPull = -power;
@@ -875,35 +926,35 @@
     const r = getRadiusForLevel(level);
     const minX = r + 6;
     const maxX = canvas.width - r - 6;
-    const spawnX = Math.max(minX, Math.min(maxX, aimX * canvas.width));
+    const rapidJitter = (Math.random() - 0.5) * 3.0;
+    const spawnX = Math.max(minX, Math.min(maxX, aimX * canvas.width + rapidJitter));
 
     balls.push({
       id: Math.random(),
       level,
       x: spawnX,
       y: getSpawnY(),
-      vx: hauntPull * 1.2 + (Math.random() - 0.5) * 0.8,
-      vy: 2.0,
+      vx: hauntPull * 1.1 + (Math.random() - 0.5) * 0.8,
+      vy: 3.6,
       r,
       angle: 0,
       vAngle: (Math.random() - 0.5) * 0.06,
       merged: false,
-      graceTimer: 40
+      graceTimer: 48
     });
 
     if (isForcedTimeout) {
-      screenShakeTimer = 12;
+      screenShakeTimer = 10;
       addFloatingText(
         spawnX,
         getSpawnY() + r + 14,
-        corruptionLevel >= 0.5 ? "時間切レ…落下" : "TIME UP!",
+        corruptionLevel >= 0.55 ? "時間切レ…落下" : "TIME UP!",
         "#ef4444"
       );
     }
 
     playAdaptiveChime(level, false);
-    canDrop = false;
-    dropCooldown = 20;
+    canDrop = true;
     turnTimeLeft = 1.0;
   }
 
@@ -917,12 +968,20 @@
   });
 
   canvas.addEventListener("pointerdown", (e) => {
-    updateAimFromClientX(e.clientX);
-  });
-
-  canvas.addEventListener("pointerup", (e) => {
+    e.preventDefault();
     updateAimFromClientX(e.clientX);
     dropCurrentBall(false);
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "Space" || e.code === "ArrowDown" || e.code === "Enter") {
+      e.preventDefault();
+      dropCurrentBall(false);
+    } else if (e.code === "ArrowLeft" || e.code === "KeyA") {
+      aimX = Math.max(0.04, aimX - 0.04);
+    } else if (e.code === "ArrowRight" || e.code === "KeyD") {
+      aimX = Math.min(0.96, aimX + 0.04);
+    }
   });
 
   const timerFillEl = document.getElementById("timerFill");
@@ -931,15 +990,16 @@
   function stepPhysics() {
     if (isGameOver) return;
 
-    hauntPull += (targetPull - hauntPull) * 0.04;
+    hauntPull += (targetPull - hauntPull) * 0.035;
 
-    // 侵食度 0.65 以上で周期的に「停電（視界暗転）」怪異が発生
-    const isBlackoutPhase = corruptionLevel >= 0.65 && (Math.floor(totalDroppedCount / 5) % 2 === 1);
+    const isBlackoutPhase = corruptionLevel >= 0.72 && (Math.floor(totalDroppedCount / 6) % 2 === 1);
     const targetDarkness = isBlackoutPhase ? 0.82 : 0.0;
-    darknessAlpha += (targetDarkness - darknessAlpha) * 0.035;
+    darknessAlpha += (targetDarkness - darknessAlpha) * 0.03;
 
-    if (corruptionLevel < 0.3) {
+    if (corruptionLevel < 0.25) {
       windTextEl.textContent = "☀️ 天気: 穏やか";
+    } else if (corruptionLevel < 0.42) {
+      windTextEl.textContent = "🌥️ 空気: 少し冷たい";
     } else if (isBlackoutPhase) {
       windTextEl.textContent = "🕯️ 怪異: 停電暗転中";
     } else if (Math.abs(hauntPull) < 0.12) {
@@ -950,20 +1010,11 @@
       windTextEl.textContent = "👻 怨念引力: ◀◀ 左へ引ク";
     }
 
-    if (!canDrop) {
-      dropCooldown--;
-      if (dropCooldown <= 0) {
-        canDrop = true;
-        turnTimeLeft = 1.0;
-      }
-    } else {
-      // 最初はゆったり（5.0秒）、ホラー侵食が進むと急かされる（最短1.7秒）
-      const turnDurationSec = Math.max(1.7, 5.0 - corruptionLevel * 3.3);
-      turnTimeLeft -= (1 / 60) / turnDurationSec;
-      timerFillEl.style.width = `${Math.max(0, turnTimeLeft * 100)}%`;
-      if (turnTimeLeft <= 0) {
-        dropCurrentBall(true);
-      }
+    const turnDurationSec = Math.max(2.0, 6.5 - corruptionLevel * 4.5);
+    turnTimeLeft -= (1 / 60) / turnDurationSec;
+    timerFillEl.style.width = `${Math.max(0, turnTimeLeft * 100)}%`;
+    if (turnTimeLeft <= 0) {
+      dropCurrentBall(true);
     }
 
     const w = canvas.width;
@@ -976,8 +1027,8 @@
       for (let i = 0; i < balls.length; i++) {
         const b = balls[i];
         b.vy += gravity * dt;
-        const pullFactor = (11 - b.level) / 11;
-        b.vx += hauntPull * 0.028 * pullFactor * dt;
+        const pullFactor = (16 - b.level) / 16;
+        b.vx += hauntPull * 0.026 * pullFactor * dt;
 
         b.x += b.vx * dt;
         b.y += b.vy * dt;
@@ -988,15 +1039,15 @@
 
         if (b.x - b.r < 4) {
           b.x = 4 + b.r;
-          b.vx = Math.abs(b.vx) * 0.42;
+          b.vx = Math.abs(b.vx) * 0.4;
         } else if (b.x + b.r > w - 4) {
           b.x = w - 4 - b.r;
-          b.vx = -Math.abs(b.vx) * 0.42;
+          b.vx = -Math.abs(b.vx) * 0.4;
         }
 
         if (b.y + b.r > h - 6) {
           b.y = h - 6 - b.r;
-          b.vy = -Math.abs(b.vy) * 0.32;
+          b.vy = -Math.abs(b.vy) * 0.3;
           b.vx *= 0.96;
           b.vAngle = b.vx / Math.max(b.r, 1);
         }
@@ -1020,9 +1071,9 @@
 
               const midX = (a.x + b.x) * 0.5;
               const midY = (a.y + b.y) * 0.5;
-              const isCursed = corruptionLevel >= 0.5;
+              const isCursed = corruptionLevel >= 0.55;
 
-              if (a.level < 10) {
+              if (a.level < 15) {
                 const nextLevel = a.level + 1;
                 const nextTier = TIERS[nextLevel];
                 const styleData = isCursed ? nextTier.cursed : nextTier.normal;
@@ -1034,7 +1085,7 @@
                   x: Math.max(newR + 6, Math.min(w - newR - 6, midX)),
                   y: midY,
                   vx: (a.vx + b.vx) * 0.4,
-                  vy: -2.4,
+                  vy: -2.2,
                   r: newR,
                   angle: 0,
                   vAngle: (Math.random() - 0.5) * 0.06,
@@ -1043,28 +1094,28 @@
                 });
 
                 score += nextTier.score;
-                if (isCursed && nextLevel >= 7) screenShakeTimer = 14;
-                spawnParticles(midX, midY, isCursed ? "#dc2626" : styleData.rim, nextLevel === 10 ? 32 : 14);
+                if (isCursed && nextLevel >= 11) screenShakeTimer = 14;
+                spawnParticles(midX, midY, isCursed ? "#dc2626" : styleData.rim, nextLevel === 15 ? 36 : 14);
                 addFloatingText(
                   midX,
                   midY - newR * 0.5,
-                  nextLevel === 10
-                    ? (isCursed ? "🍉 呪スイカ顕現 +3141" : "🍉 πスイカ完成!! +3141")
-                    : `${styleData.icon} ${styleData.name} +${nextTier.score}`,
+                  nextLevel === 15
+                    ? (isCursed ? "🍉 15呪スイカ顕現 +65536" : "🍉 15πスイカ達成!! +65536")
+                    : `${styleData.icon} ${nextTier.label}:${styleData.name} +${nextTier.score}`,
                   isCursed ? "#fecdd3" : "#ea580c"
                 );
-                playAdaptiveChime(nextLevel, nextLevel >= 7);
+                playAdaptiveChime(nextLevel, nextLevel >= 11);
               } else {
-                score += 6283;
-                screenShakeTimer = 20;
-                spawnParticles(midX, midY, isCursed ? "#ef4444" : "#facc15", 40);
+                score += 131072;
+                screenShakeTimer = 24;
+                spawnParticles(midX, midY, isCursed ? "#ef4444" : "#facc15", 45);
                 addFloatingText(
                   midX,
                   midY,
-                  isCursed ? "👁️ 深淵崩壊 +6283" : "✨ DOUBLE π!! +6283",
+                  isCursed ? "👁️ 15×15 深淵消滅 +131072" : "✨ 15×15 GRAND π!! +131072",
                   isCursed ? "#ef4444" : "#f59e0b"
                 );
-                playAdaptiveChime(10, true);
+                playAdaptiveChime(15, true);
               }
 
               updateScoreUI();
@@ -1089,7 +1140,7 @@
               const velAlongNormal = rvx * nx + rvy * ny;
 
               if (velAlongNormal < 0) {
-                const restitution = 0.32;
+                const restitution = 0.3;
                 const imp = -(1 + restitution) * velAlongNormal;
                 a.vx -= imp * ratioA * nx;
                 a.vy -= imp * ratioA * ny;
@@ -1119,7 +1170,7 @@
 
     if (anyOverLine) {
       dangerTimer++;
-      if (dangerTimer > 70) {
+      if (dangerTimer > 75) {
         triggerGameOver();
       }
     } else {
@@ -1131,40 +1182,117 @@
     document.getElementById("scoreEl").textContent = score.toLocaleString();
     if (score > bestScore) {
       bestScore = score;
-      localStorage.setItem("pi_gradual_suika_best", String(bestScore));
+      localStorage.setItem("pi_gradual_suika_15_best", String(bestScore));
       document.getElementById("bestEl").textContent = bestScore.toLocaleString();
     }
   }
 
+  /* =========================================================
+     ゲームオーバー発動：
+     画面が全部消えて真っ黒になり、1秒ごとに嘘の加算（10億行など）を一切せず、
+     実際の BigInt Spigot アルゴリズムを限界時間（最大820ms/秒）まで全力で回して
+     本当に計算した円周率だけを省略なしで全桁表示・追記し続ける呪い
+     ========================================================= */
   function triggerGameOver() {
+    if (isGameOver) return;
     isGameOver = true;
-    const isCursed = corruptionLevel >= 0.45;
-    const overlay = document.getElementById("gameOverOverlay");
-    const reachedDecimal = Math.max(0, totalDroppedCount - piQueue.length - 1);
+    playScreamNoise();
 
-    if (isCursed) {
-      playScreamNoise();
-      overlay.classList.add("cursed");
-      document.getElementById("endEmblem").textContent = "👁️";
-      document.getElementById("endHeading").textContent = "封印崩壊・侵食完了";
-      document.getElementById("reachedDigitText").textContent =
-        `呪われた円周率 小数第 ${reachedDecimal} 位マデ抗ッタ…`;
-      document.getElementById("finalScoreEl").textContent = `${score.toLocaleString()} CURSE`;
-      document.getElementById("restartBtn").textContent = "🕯️ 儀式ヲヤリ直ス";
-    } else {
-      overlay.classList.remove("cursed");
-      document.getElementById("endEmblem").textContent = "🍉";
-      document.getElementById("endHeading").textContent = "GAME OVER!";
-      document.getElementById("reachedDigitText").textContent =
-        `円周率 小数第 ${reachedDecimal} 位まで達成しました！`;
-      document.getElementById("finalScoreEl").textContent = `${score.toLocaleString()} pts`;
-      document.getElementById("restartBtn").textContent = "🍉 もう一回あそぶ";
-    }
+    // 1. 画面上のゲーム要素・背景をすべて消去して真っ黒にする
+    balls = [];
+    particles = [];
+    floatingTexts = [];
+    appShell.style.display = "none";
+    ashCanvas.style.display = "none";
+    document.getElementById("crtOverlay").style.display = "none";
+    document.body.style.background = "#000000";
 
-    overlay.classList.add("show");
+    const blackoutScreen = document.getElementById("blackoutCurseScreen");
+    const statsEl = document.getElementById("curseStatsEl");
+    const logEl = document.getElementById("curseLogEl");
+    blackoutScreen.classList.add("active");
+
+    // 2. 本物の Spigot ジェネレーターを初期化して「3.」を出力
+    cursePiGen = piDigitGenerator();
+    realCalculatedDigitsCount = 0;
+    lineDigitBuffer = "";
+    logEl.textContent = `${cursePiGen.next().value}.`;
+
+    const runRealCurseComputeTick = () => {
+      if (!isGameOver) return;
+
+      // 1秒の枠内でブラウザが応答不能にならない上限（820ms）まで本物の多倍長演算を全力実行！
+      const startTime = performance.now();
+      let digitsComputedThisSecond = 0;
+      let chunkOutput = "";
+
+      while (performance.now() - startTime < 820) {
+        // 100桁ずつ本物のBigInt Spigot演算を回す
+        for (let k = 0; k < 100; k++) {
+          const d = cursePiGen.next().value;
+          realCalculatedDigitsCount++;
+          digitsComputedThisSecond++;
+          lineDigitBuffer += String(d);
+
+          // 40桁ごとに改行して行番号を刻印（省略なし）
+          if (lineDigitBuffer.length === 40) {
+            const rowNum = Math.floor(realCalculatedDigitsCount / 40);
+            chunkOutput += `${lineDigitBuffer}  [${rowNum}行目]\n`;
+            lineDigitBuffer = "";
+          }
+        }
+      }
+
+      // 途中まで溜まった40桁未満の端数も省略せず即時出力
+      if (lineDigitBuffer.length > 0) {
+        chunkOutput += lineDigitBuffer;
+        lineDigitBuffer = "";
+      }
+
+      const currentRow = Math.floor(realCalculatedDigitsCount / 40);
+      statsEl.innerHTML =
+        `状態: 画面全消去完了 / 真・多倍長演算中（水増しゼロ・省略ゼロ）<br>` +
+        `直近1秒の実測演算量: <strong>${digitsComputedThisSecond.toLocaleString()}</strong> 桁 / 秒<br>` +
+        `累計実測計算桁数: <strong>${realCalculatedDigitsCount.toLocaleString()}</strong> 桁（40桁/行 換算: ${currentRow.toLocaleString()} 行目）`;
+
+      // 省略記号を一切使わず計算した全桁をそのままDOMへ追記
+      logEl.appendChild(document.createTextNode(chunkOutput));
+      logEl.scrollTop = logEl.scrollHeight;
+
+      if (isSoundOn && audioCtx) {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(55, now);
+        osc.frequency.exponentialRampToValueAtTime(36, now + 0.12);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      }
+    };
+
+    runRealCurseComputeTick();
+    if (curseIntervalId) clearInterval(curseIntervalId);
+    curseIntervalId = setInterval(runRealCurseComputeTick, 1000);
   }
 
   function resetGame() {
+    if (curseIntervalId) {
+      clearInterval(curseIntervalId);
+      curseIntervalId = null;
+    }
+
+    document.getElementById("blackoutCurseScreen").classList.remove("active");
+    appShell.style.display = "flex";
+    appShell.style.transform = "translate(0px, 0px)";
+    ashCanvas.style.display = "block";
+    document.getElementById("crtOverlay").style.display = "block";
+    document.body.style.background = "";
+
     piGen = piDigitGenerator();
     piQueue = [];
     totalDroppedCount = 0;
@@ -1184,15 +1312,14 @@
     updateCorruptionTheme();
     renderEvoBar();
     refillPiQueue();
-    document.getElementById("gameOverOverlay").classList.remove("show");
   }
 
   /* =========================================================
-     7. オーナメント描画（侵食度に応じてフルーツからホラーへ変異）
+     7. ボール描画＆画面ブルブル振動ループ
      ========================================================= */
   function drawBall(x, y, r, level, angle = 0, alpha = 1.0) {
     const tier = TIERS[level];
-    const isCursed = corruptionLevel >= 0.5;
+    const isCursed = corruptionLevel >= 0.55;
     const styleData = isCursed ? tier.cursed : tier.normal;
 
     ctx.save();
@@ -1214,15 +1341,14 @@
     ctx.strokeStyle = isCursed ? "rgba(244, 63, 94, 0.78)" : "rgba(255, 255, 255, 0.75)";
     ctx.stroke();
 
-    // 光沢ハイライト
     ctx.beginPath();
     ctx.ellipse(-r * 0.3, -r * 0.34, r * 0.22, r * 0.1, -Math.PI / 4, 0, Math.PI * 2);
     ctx.fillStyle = "rgba(255, 255, 255, 0.42)";
     ctx.fill();
 
-    // 数字とアイコン
+    const fontScale = tier.label.length >= 2 ? 0.74 : 0.92;
     ctx.fillStyle = "#ffffff";
-    ctx.font = `900 ${Math.round(r * 0.92)}px sans-serif`;
+    ctx.font = `900 ${Math.round(r * fontScale)}px sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.shadowColor = isCursed ? "rgba(220, 38, 38, 0.9)" : "rgba(0, 0, 0, 0.45)";
@@ -1237,9 +1363,27 @@
   }
 
   function renderLoop() {
-    // 1. 背景パーティクル（序盤は上から降る光の粒、侵食後は下から舞う血灰）
+    if (isGameOver) {
+      requestAnimationFrame(renderLoop);
+      return;
+    }
+
+    const dangerRatio = dangerTimer / 75;
+    const baseTremor = corruptionLevel > 0.2 ? Math.pow((corruptionLevel - 0.2) / 0.8, 1.5) * 5.2 : 0;
+    const panicTremor = dangerRatio * 7.5;
+    const totalTremor = baseTremor + panicTremor;
+
+    if (totalTremor > 0.05) {
+      const tx = (Math.random() - 0.5) * 2 * totalTremor;
+      const ty = (Math.random() - 0.5) * 2 * totalTremor;
+      const rot = (Math.random() - 0.5) * 0.35 * (totalTremor / 6);
+      appShell.style.transform = `translate(${tx.toFixed(2)}px, ${ty.toFixed(2)}px) rotate(${rot.toFixed(3)}deg)`;
+    } else {
+      appShell.style.transform = "translate(0px, 0px)";
+    }
+
     sCtx.clearRect(0, 0, ashCanvas.width, ashCanvas.height);
-    const isCursed = corruptionLevel >= 0.5;
+    const isCursed = corruptionLevel >= 0.55;
     for (const f of embers) {
       if (isCursed) {
         f.y -= f.vy + Math.abs(hauntPull) * 0.8;
@@ -1261,7 +1405,6 @@
       sCtx.fill();
     }
 
-    // 2. ゲーム盤面物理更新＆描画
     stepPhysics();
 
     const w = canvas.width;
@@ -1276,13 +1419,12 @@
 
     ctx.clearRect(0, 0, w, h);
 
-    // 侵食度が高まると背景に巨大πの魔法陣が浮かび上がる
-    if (corruptionLevel > 0.25) {
+    if (corruptionLevel > 0.3) {
       ctx.save();
       ctx.translate(w * 0.5, h * 0.56);
       const eyePulse = 1 + Math.sin(performance.now() * 0.003) * 0.04;
       ctx.scale(eyePulse, eyePulse);
-      ctx.strokeStyle = `rgba(220, 38, 38, ${corruptionLevel * 0.22})`;
+      ctx.strokeStyle = `rgba(220, 38, 38, ${(corruptionLevel - 0.3) * 0.3})`;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(0, 0, w * 0.34, 0, Math.PI * 2);
@@ -1290,12 +1432,11 @@
       ctx.font = `900 ${Math.round(w * 0.36)}px serif`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = `rgba(185, 28, 28, ${corruptionLevel * 0.14})`;
+      ctx.fillStyle = `rgba(185, 28, 28, ${(corruptionLevel - 0.3) * 0.18})`;
       ctx.fillText("π", 0, 0);
       ctx.restore();
     }
 
-    // デッドライン
     const dangerY = getDangerLineY();
     ctx.save();
     ctx.setLineDash([8, 6]);
@@ -1312,16 +1453,15 @@
     let currentDropX = w * 0.5;
     let currentSpawnY = getSpawnY();
 
-    // 投下前の球体（序盤は照準ガイド線あり、侵食が進むとガイド線が消える）
     if (!isGameOver && canDrop && piQueue.length > 0) {
       const nextLevel = piQueue[0].digit;
       const r = getRadiusForLevel(nextLevel);
       currentDropX = Math.max(r + 6, Math.min(w - r - 6, aimX * w));
 
-      if (corruptionLevel < 0.45) {
+      if (corruptionLevel < 0.55) {
         ctx.save();
         ctx.setLineDash([4, 6]);
-        ctx.strokeStyle = `rgba(245, 158, 11, ${0.45 - corruptionLevel})`;
+        ctx.strokeStyle = `rgba(245, 158, 11, ${Math.max(0.05, 0.55 - corruptionLevel)})`;
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.moveTo(currentDropX, currentSpawnY + r);
@@ -1330,16 +1470,14 @@
         ctx.restore();
       }
 
-      const panicShake = turnTimeLeft < 0.3 ? (Math.random() - 0.5) * 6 : 0;
+      const panicShake = turnTimeLeft < 0.25 ? (Math.random() - 0.5) * 6 : 0;
       drawBall(currentDropX + panicShake, currentSpawnY, r, nextLevel, 0, 0.96);
     }
 
-    // 盤面内の全ボール描画
     for (const b of balls) {
       drawBall(b.x, b.y, b.r, b.level, b.angle, 1.0);
     }
 
-    // 合体パーティクル
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.x += p.vx;
@@ -1358,7 +1496,6 @@
       ctx.restore();
     }
 
-    // 停電（視界暗転）怪異レイヤー
     if (darknessAlpha > 0.02 && !isGameOver) {
       ctx.save();
       const spotGrad = ctx.createRadialGradient(
@@ -1376,7 +1513,6 @@
       ctx.restore();
     }
 
-    // スコアテキスト
     for (let i = floatingTexts.length - 1; i >= 0; i--) {
       const ft = floatingTexts[i];
       ft.y += ft.vy;
@@ -1387,7 +1523,7 @@
       }
       ctx.save();
       ctx.globalAlpha = ft.alpha;
-      ctx.font = `900 ${Math.round(w * 0.042)}px sans-serif`;
+      ctx.font = `900 ${Math.round(w * 0.04)}px sans-serif`;
       ctx.textAlign = "center";
       ctx.fillStyle = ft.color;
       ctx.shadowColor = isCursed ? "rgba(0,0,0,0.95)" : "rgba(255,255,255,0.9)";
